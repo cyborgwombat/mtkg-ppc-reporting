@@ -59,12 +59,9 @@ jobs:
       - name: Install dbt packages
         run: dbt deps --profiles-dir dbt/profiles --project-dir dbt
 
-      - name: dbt seed
-        run: dbt seed --profiles-dir dbt/profiles --project-dir dbt
+      - name: dbt compile (gads_mcc only)
+        run: dbt compile --profiles-dir dbt/profiles --project-dir dbt --select gads_mcc
 
-      - name: dbt run
-        run: dbt run --profiles-dir dbt/profiles --project-dir dbt
-
-      - name: dbt test
-        run: dbt test --profiles-dir dbt/profiles --project-dir dbt
+      - name: Apply managed view + run invariants
+        run: python scripts/run_gads_mcc_compile_apply_and_invariants.py --project reporting-446813 --invariants-dir dbt/invariants
 

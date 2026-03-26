@@ -1,5 +1,5 @@
 dbt-profile:
-  target: dev
+  target: "{{ env_var('DBT_TARGET', 'dev') }}"
   outputs:
     dev:
       type: bigquery
@@ -7,6 +7,15 @@ dbt-profile:
       project: "{{ env_var('DBT_PROJECT_ID', 'reporting-446813') }}"
       dataset: "{{ env_var('DBT_DATASET', 'example_dbt') }}"
       keyfile: "{{ env_var('DBT_SERVICE_ACCOUNT', '../config/dbt_service_account.json') }}"
+      threads: 4
+      timeout_seconds: 3600
+      location: "{{ env_var('DBT_LOCATION', 'europe-west2') }}"
+
+    adc:
+      type: bigquery
+      method: oauth
+      project: "{{ env_var('DBT_PROJECT_ID', 'reporting-446813') }}"
+      dataset: "{{ env_var('DBT_DATASET', 'example_dbt') }}"
       threads: 4
       timeout_seconds: 3600
       location: "{{ env_var('DBT_LOCATION', 'europe-west2') }}"

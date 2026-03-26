@@ -91,6 +91,26 @@ sam local start-api
 sam local invoke ProcessFunction
 ```
 
+## BigQuery reporting view (dbt-managed)
+
+This repo manages a single downstream-facing BigQuery view:
+
+- `reporting-446813.marketing_analytics.gads_mcc`
+
+### Run locally (compile + apply + invariants)
+
+From repo root in PowerShell:
+
+```powershell
+.\scripts\run_gads_mcc.ps1
+```
+
+If you need a different billing project:
+
+```powershell
+.\scripts\run_gads_mcc.ps1 -ProjectId reporting-446813
+```
+
 ### Project bootstrap helper (setup.sh)
 
 Use `setup.sh` to standardize local env setup and Python deps:

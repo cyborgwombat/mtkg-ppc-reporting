@@ -1,5 +1,20 @@
 version: 2
 
+sources:
+  - name: google_ads_mcc
+    database: reporting-446813
+    schema: google_ads_mcc
+    description: "Core Google Ads reporting objects (read-only allowlist)."
+    tables:
+      - name: ads_AdGroupStats_8920437219
+        description: "AdGroup stats core view (read-only)."
+      - name: ads_AdGroupCrossDeviceStats_8920437219
+        description: "AdGroup cross-device stats core view (read-only)."
+      - name: ads_Campaign_8920437219
+        description: "Campaign dimension core view (read-only)."
+      - name: ads_AdGroup_8920437219
+        description: "AdGroup dimension core view (read-only)."
+
 # sources:
 #   # Example: Shopify data source
 #   - name: shopify

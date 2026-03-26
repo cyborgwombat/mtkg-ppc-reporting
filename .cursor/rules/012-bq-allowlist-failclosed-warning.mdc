@@ -1,0 +1,35 @@
+---
+description: "Fail closed: warn if any BQ object is outside allowlist"
+alwaysApply: true
+---
+
+# BigQuery Allowlist Redundancy Guardrail (Warning + Stop)
+
+## Non-negotiable constraint
+
+This system must **only** interact with BigQuery via reads/writes that stay within the allowlists defined by:
+
+- `[.cursor/rules/010-bq-core-only.mdc](.cursor/rules/010-bq-core-only.mdc)` (core objects; read-only)
+- `[.cursor/rules/011-bq-managed-view.mdc](.cursor/rules/011-bq-managed-view.mdc)` (managed view; allowed write target)
+
+## Required behavior when allowlists are violated
+
+If, during planning or generating dbt SQL/models/tests or ad-hoc SQL, the system:
+
+1. **References** (reads from) any BigQuery object not in the allowlists, or
+2. **Targets** (writes/creates/merges/inserts/updates/deletes into) any BigQuery object not in the allowlists, or
+3. Suggests changing schemas/partitioning/DDL of any BigQuery object not in the allowlists,
+
+THEN it must:
+
+- Emit a warning at the very beginning of the response (before any code blocks, queries, or other text) with:
+  - `WARNING: BigQuery allowlist not followed. Proposed object(s) are outside the approved allowlist.`
+- List the offending `project.dataset.object` names it would have used.
+- **Stop** immediately and ask you for explicit approval before proceeding.
+- Do not provide any dbt model SQL, BigQuery DDL/DML, or configuration changes that would target non-allowlisted objects until you approve.
+
+## Important
+
+Do not “assume” extra tables/views/dimensions are needed. If they are required, request approval including:
+- the exact `project.dataset.object` names
+- whether they are used for reads only vs writes/targets

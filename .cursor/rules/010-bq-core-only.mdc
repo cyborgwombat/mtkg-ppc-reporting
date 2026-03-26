@@ -1,0 +1,38 @@
+---
+description: "BigQuery core is read-only: restrict sources/targets"
+alwaysApply: true
+---
+
+# BigQuery Core Guardrail (Read-only)
+
+## Purpose
+
+This project’s **core Google Ads dataset is the trusted underlying model**. The AI must treat it as **read-only**.
+
+## Allowed BigQuery read sources (allowlist)
+
+When generating or modifying dbt models, dbt tests, or ad-hoc SQL for this repo, you may only read from the following BigQuery objects:
+
+### Reporting-layer core views (read-only)
+
+- `reporting-446813.google_ads_mcc.ads_AdGroupStats_8920437219`
+- `reporting-446813.google_ads_mcc.ads_AdGroupCrossDeviceStats_8920437219`
+- `reporting-446813.google_ads_mcc.ads_Campaign_8920437219`
+- `reporting-446813.google_ads_mcc.ads_AdGroup_8920437219`
+
+### Underlying partitioned core tables (read-only)
+
+- `271607842584.google_ads_mcc.p_ads_AdGroupStats_8920437219`
+- `271607842584.google_ads_mcc.p_ads_AdGroupCrossDeviceStats_8920437219`
+- `271607842584.google_ads_mcc.p_ads_Campaign_8920437219`
+- `271607842584.google_ads_mcc.p_ads_AdGroup_8920437219`
+
+## Strict prohibitions (never write)
+
+- Do **not** generate any dbt model/config that would **create/replace/insert/merge** into any of the objects above.
+- Do **not** propose or generate any SQL that writes to these objects (e.g., `CREATE OR REPLACE TABLE/VIEW`, `INSERT`, `MERGE`, `DELETE`, `UPDATE`) targeting them.
+- Do **not** suggest changing schemas, partitioning, or definitions of these objects via this system.
+
+## If something else is needed
+
+If you believe additional BigQuery tables/views are required (for mapping tables, dimensions, currency rates, exclusions, etc.), **stop and ask the user** to explicitly approve expanding the allowlist, including the exact dataset.table names and why they are needed.

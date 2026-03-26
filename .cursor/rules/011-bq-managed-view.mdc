@@ -1,0 +1,33 @@
+---
+description: "Managed BigQuery view: allowed write target"
+alwaysApply: true
+---
+
+# Managed BigQuery View Guardrail (Read + Write)
+
+## Purpose
+
+This project manages a single downstream-facing BigQuery view as code (via dbt). The AI is allowed to **read from** and **write to** this view (create/replace) as part of normal operation.
+
+## Managed view (explicit allowlist)
+
+The only BigQuery object that this system may **create/replace** is:
+
+- `reporting-446813.marketing_analytics.gads_mcc`
+
+## Allowed operations on the managed view
+
+- Creating or replacing the view definition (e.g., via dbt `materialized: view` and `alias: gads_mcc`)
+- Running read-only queries against the view to validate outputs
+
+## Prohibitions / boundaries
+
+- Do **not** write to any other BigQuery table/view unless the user explicitly approves it.
+- The core Google Ads objects in `reporting-446813.google_ads_mcc` and `271607842584.google_ads_mcc` remain **read-only** per `[.cursor/rules/010-bq-core-only.mdc](.cursor/rules/010-bq-core-only.mdc)`.
+
+## If something else is needed
+
+If you believe additional BigQuery targets are required (tables for audits, snapshots, aggregates, etc.), stop and ask the user to approve:
+- the exact `project.dataset.object` names
+- whether they should be tables vs views
+- retention / cost considerations
