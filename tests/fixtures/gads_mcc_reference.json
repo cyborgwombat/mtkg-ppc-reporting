@@ -1,0 +1,191 @@
+{
+  "view_fqn": "reporting-446813.marketing_analytics.gads_mcc",
+  "fixture_version": 2,
+  "description": "Pinned campaign/ad_group rows and expected segmentation outputs for regression checks. Updated automatically by scripts/refresh_gads_mcc_reference_fixture.py --write (e.g. from run_gads_mcc.ps1 after deploy).",
+  "cases": [
+    {
+      "id": "dgn_prefix",
+      "note": "First 3 chars DGN -> Seg_T1 DGN",
+      "filter": {
+        "campaign_name": "DGN-EN-GB-PRO",
+        "ad_group_name": "PUR.LAL.0025"
+      },
+      "expected": {
+        "SSE_COM": "-",
+        "SSE_COMGroup": "-",
+        "SVI_1": null,
+        "SVI_2": null,
+        "Seg_COM2LType": "---",
+        "Seg_COU": "GB",
+        "Seg_List": "---",
+        "Seg_Match": "---",
+        "Seg_SPZ": 0,
+        "Seg_T1": "DGN",
+        "Seg_T2": "DGN",
+        "ad_group_name": "PUR.LAL.0025",
+        "campaign_name": "DGN-EN-GB-PRO"
+      }
+    },
+    {
+      "id": "shp_prefix_with_spz",
+      "note": "SHP campaign with SPZ in name (Seg_SPZ=1)",
+      "filter": {
+        "campaign_name": "SHP-EN-GB-MP-SPZ",
+        "ad_group_name": "COM-MP-EN-GB-EXP-EM"
+      },
+      "expected": {
+        "SSE_COM": "-",
+        "SSE_COMGroup": "-",
+        "SVI_1": "SHP",
+        "SVI_2": "EXP-EM",
+        "Seg_COM2LType": "---",
+        "Seg_COU": "GB",
+        "Seg_List": "---",
+        "Seg_Match": "EM",
+        "Seg_SPZ": 1,
+        "Seg_T1": "SHP",
+        "Seg_T2": "SHP",
+        "ad_group_name": "COM-MP-EN-GB-EXP-EM",
+        "campaign_name": "SHP-EN-GB-MP-SPZ"
+      }
+    },
+    {
+      "id": "com_ser",
+      "note": "COM prefix -> Seg_T2 COM, Seg_T1 SER (not SHP/DGN)",
+      "filter": {
+        "campaign_name": "COM-EN-GB-PAB-1L",
+        "ad_group_name": "1L_EM|COM-CL2.PAB"
+      },
+      "expected": {
+        "SSE_COM": "PAB",
+        "SSE_COMGroup": "KIP",
+        "SVI_1": "COM_KIP",
+        "SVI_2": "COM_KIP_1L",
+        "Seg_COM2LType": "---",
+        "Seg_COU": "GB",
+        "Seg_List": "1L",
+        "Seg_Match": "EM",
+        "Seg_SPZ": 0,
+        "Seg_T1": "SER",
+        "Seg_T2": "COM",
+        "ad_group_name": "1L_EM|COM-CL2.PAB",
+        "campaign_name": "COM-EN-GB-PAB-1L"
+      }
+    },
+    {
+      "id": "spz_prefix",
+      "note": "Campaign name starts SPZ; Seg_SPZ=1, Seg_T2=SPZ",
+      "filter": {
+        "campaign_name": "SPZ-EN-GB-STN",
+        "ad_group_name": "2L_PM|SPZ-STN.6mg"
+      },
+      "expected": {
+        "SSE_COM": "-",
+        "SSE_COMGroup": "-",
+        "SVI_1": null,
+        "SVI_2": null,
+        "Seg_COM2LType": "---",
+        "Seg_COU": "GB",
+        "Seg_List": "2L",
+        "Seg_Match": "PM",
+        "Seg_SPZ": 1,
+        "Seg_T1": "SER",
+        "Seg_T2": "SPZ",
+        "ad_group_name": "2L_PM|SPZ-STN.6mg",
+        "campaign_name": "SPZ-EN-GB-STN"
+      }
+    },
+    {
+      "id": "nbr_prefix",
+      "note": "NBR prefix -> SVI from Seg_List",
+      "filter": {
+        "campaign_name": "NBR-DE-AT-NPO",
+        "ad_group_name": "1L_PM|NBR-NPO"
+      },
+      "expected": {
+        "SSE_COM": "-",
+        "SSE_COMGroup": "-",
+        "SVI_1": "NBR_1L",
+        "SVI_2": "NBR_1L",
+        "Seg_COM2LType": "---",
+        "Seg_COU": "AT",
+        "Seg_List": "1L",
+        "Seg_Match": "PM",
+        "Seg_SPZ": 0,
+        "Seg_T1": "SER",
+        "Seg_T2": "NBR",
+        "ad_group_name": "1L_PM|NBR-NPO",
+        "campaign_name": "NBR-DE-AT-NPO"
+      }
+    },
+    {
+      "id": "bra_prefix",
+      "note": "BRA prefix -> no SVI branch",
+      "filter": {
+        "campaign_name": "BRA-EN-GB-NPO",
+        "ad_group_name": "1L_EM||BRA.NPO"
+      },
+      "expected": {
+        "SSE_COM": "-",
+        "SSE_COMGroup": "-",
+        "SVI_1": null,
+        "SVI_2": null,
+        "Seg_COM2LType": "---",
+        "Seg_COU": "GB",
+        "Seg_List": "1L",
+        "Seg_Match": "EM",
+        "Seg_SPZ": 0,
+        "Seg_T1": "SER",
+        "Seg_T2": "BRA",
+        "ad_group_name": "1L_EM||BRA.NPO",
+        "campaign_name": "BRA-EN-GB-NPO"
+      }
+    },
+    {
+      "id": "shp_name_contains_spz",
+      "note": "SHP + SPZ substring; pinned SVI_2 row",
+      "filter": {
+        "campaign_name": "SHP-EN-GB-HP-SPZ",
+        "ad_group_name": "COM-HP-EN-GB-ALL-BM"
+      },
+      "expected": {
+        "SSE_COM": "-",
+        "SSE_COMGroup": "-",
+        "SVI_1": "SHP",
+        "SVI_2": "ALL-BM",
+        "Seg_COM2LType": "---",
+        "Seg_COU": "GB",
+        "Seg_List": "---",
+        "Seg_Match": "BM",
+        "Seg_SPZ": 1,
+        "Seg_T1": "SHP",
+        "Seg_T2": "SHP",
+        "ad_group_name": "COM-HP-EN-GB-ALL-BM",
+        "campaign_name": "SHP-EN-GB-HP-SPZ"
+      }
+    },
+    {
+      "id": "shp_name_contains_bra",
+      "note": "SHP + BRA substring in campaign name; SVI_2 from ad_group tail",
+      "filter": {
+        "campaign_name": "SHP-EN-GB-LP-BRA",
+        "ad_group_name": "COM-LP-EN-GB-BRA-BM"
+      },
+      "expected": {
+        "SSE_COM": "-",
+        "SSE_COMGroup": "-",
+        "SVI_1": "SHP",
+        "SVI_2": "BRA-BM",
+        "Seg_COM2LType": "---",
+        "Seg_COU": "GB",
+        "Seg_List": "---",
+        "Seg_Match": "BM",
+        "Seg_SPZ": 0,
+        "Seg_T1": "SHP",
+        "Seg_T2": "SHP",
+        "ad_group_name": "COM-LP-EN-GB-BRA-BM",
+        "campaign_name": "SHP-EN-GB-LP-BRA"
+      }
+    }
+  ]
+}

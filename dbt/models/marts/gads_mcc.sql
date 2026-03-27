@@ -132,7 +132,11 @@ WITH
 
       -- Seg-T2 / Seg-T1
       SUBSTR(cd.campaign_name, 1, 3)                           AS Seg_T2,
-      IF(SUBSTR(cd.campaign_name, 1, 3) = 'SHP', 'SHP', 'SER') AS Seg_T1,
+      CASE
+        WHEN SUBSTR(cd.campaign_name, 1, 3) = 'DGN' THEN 'DGN'
+        WHEN SUBSTR(cd.campaign_name, 1, 3) = 'SHP' THEN 'SHP'
+        ELSE 'SER'
+      END AS Seg_T1,
 
       -- Seg-COU
       CASE
