@@ -268,7 +268,11 @@ if (-not (Test-Path -LiteralPath $manifestPath)) {
   Write-Error "Missing: $manifestPath - dbt compile did not produce a manifest."
 }
 
-# Preview gate (reference campaigns only): compare compiled model vs current view before applying.
+# ---------------------------------------------------------------------------
+# Preview gate: compare compiled model vs live view for reference campaigns.
+# Always copies gads_mcc_preview_reference_table.csv to Downloads.
+# If changes are detected, prints a summary and requires approval before apply.
+# ---------------------------------------------------------------------------
 if (-not $SkipPreview) {
   $artifactsDir = [System.IO.Path]::Combine($repoRoot, 'artifacts')
   New-Item -ItemType Directory -Force -Path $artifactsDir *> $null
@@ -278,38 +282,51 @@ if (-not $SkipPreview) {
   if ($previewExit -eq 1) {
     Write-Error "Preview failed (see errors above)."
   }
-  # Print a short preview summary to the console.
+
+  # Always copy the wide preview table (cur_* vs new_* side-by-side) to Downloads.
+  $previewTable = [System.IO.Path]::Combine($artifactsDir, 'gads_mcc_preview_reference_table.csv')
+  $downloadsDir = [System.IO.Path]::Combine($env:USERPROFILE, 'Downloads')
+  if ((Test-Path -LiteralPath $previewTable) -and (Test-Path -LiteralPath $downloadsDir)) {
+    $timestamp = Get-Date -Format "yyyyMMdd_HHmmss"
+    Copy-Item -LiteralPath $previewTable -Destination ([System.IO.Path]::Combine($downloadsDir, 'gads_mcc_preview_reference_table.csv')) -Force
+    Copy-Item -LiteralPath $previewTable -Destination ([System.IO.Path]::Combine($downloadsDir, "gads_mcc_preview_reference_table_$timestamp.csv")) -Force
+    Write-Host "Copied preview table to Downloads (gads_mcc_preview_reference_table.csv + timestamped)."
+  }
+
+  # Read the campaign-level changes CSV to count how many reference campaigns would change.
   $previewCsv = [System.IO.Path]::Combine($artifactsDir, 'gads_mcc_preview_campaign_changes.csv')
   if (Test-Path -LiteralPath $previewCsv) {
     $previewRows = Import-Csv $previewCsv
     $changedCount = @($previewRows).Count
     if ($changedCount -gt 0) {
       Write-Host ""
-      Write-Host ("Preview summary: {0} reference campaign(s) would change." -f $changedCount)
+      Write-Host ("Preview: {0} reference campaign(s) would change." -f $changedCount)
       $previewRows |
-        Select-Object -First 10 case_id,campaign_id,campaign_name,ad_group_id,changed_columns |
+        Select-Object -First 10 case_id, campaign_id, campaign_name, ad_group_id, changed_columns |
         Format-Table -AutoSize
       if ($changedCount -gt 10) {
         Write-Host ("(Showing first 10; see {0} for full list)" -f $previewCsv)
       }
       Write-Host "See artifacts/gads_mcc_preview_campaign_changes.md for a readable summary."
       Write-Host ""
-    } else {
-      Write-Host "Preview summary: no reference campaigns would change."
-    }
-  }
-  elseif ($previewExit -eq 2) {
-    Write-Host "Preview detected changes in reference campaigns."
-    Write-Host "See artifacts/gads_mcc_preview_campaign_changes.md and .csv"
-    if (-not $AutoApprove) {
-      $ans = Read-Host "Apply the view anyway? Type 'YES' to continue"
-      if ($ans -ne "YES") {
-        Write-Error "Aborted (preview changes not approved)."
+
+      # Approval gate — must type YES to proceed to apply.
+      if (-not $AutoApprove) {
+        $ans = Read-Host "Apply the view to BigQuery? Type 'YES' to continue"
+        if ($ans -ne "YES") {
+          Write-Error "Aborted by user (preview changes not approved)."
+        }
       }
+    } else {
+      Write-Host "Preview: no reference campaigns would change."
     }
   }
 }
 
+# ---------------------------------------------------------------------------
+# Apply managed view + invariants.
+# Only reached after approval (or no changes, or -SkipPreview / -AutoApprove).
+# ---------------------------------------------------------------------------
 Write-Host "Applying managed view + running invariants..."
 $invariantsPath = [System.IO.Path]::Combine($repoRoot, 'dbt', 'invariants')
 & $pythonForDbt scripts/run_gads_mcc_compile_apply_and_invariants.py --project $ProjectId --manifest-path $manifestPath --invariants-dir $invariantsPath
@@ -317,6 +334,18 @@ if (-not $?) {
   Write-Error "Apply or invariants failed (see errors above)."
 }
 
+# ---------------------------------------------------------------------------
+# Dimension logic reference (always regenerate after apply).
+# ---------------------------------------------------------------------------
+Write-Host "Exporting dimension logic reference..."
+& $pythonForDbt scripts/export_dimension_logic.py
+if (-not $?) {
+  Write-Warning "export_dimension_logic.py failed (non-fatal)."
+}
+
+# ---------------------------------------------------------------------------
+# Post-deploy QA: refresh fixture, diff, export reference table, run pytest.
+# ---------------------------------------------------------------------------
 if (-not $SkipReferenceFixture) {
   Write-Host "Refreshing segmentation reference fixture + regression test..."
   $fixturePath = [System.IO.Path]::Combine($repoRoot, 'tests', 'fixtures', 'gads_mcc_reference.json')
@@ -337,6 +366,15 @@ if (-not $SkipReferenceFixture) {
     if (-not $?) {
       Write-Error "diff_gads_mcc_reference_fixture.py failed."
     }
+
+    # Verify: did reality match what the preview predicted?
+    & $pythonForDbt scripts/verify_gads_mcc_deploy.py
+    $verifyExit = $LASTEXITCODE
+    if ($verifyExit -eq 2) {
+      Write-Warning "Deploy verification found discrepancies. See artifacts/gads_mcc_deploy_verify.md"
+    } elseif ($verifyExit -eq 1) {
+      Write-Warning "Deploy verification script errored (non-fatal). See above."
+    }
   }
 
   if (-not $SkipReferenceTableExport) {
@@ -351,15 +389,8 @@ if (-not $SkipReferenceFixture) {
     if (-not $?) {
       Write-Error "export_gads_mcc_reference_table.py failed."
     }
-
-    # Convenience: copy to Downloads for quick manual inspection.
-    $downloadsDir = [System.IO.Path]::Combine($env:USERPROFILE, 'Downloads')
-    if (Test-Path -LiteralPath $downloadsDir) {
-      $downloadsCsv = [System.IO.Path]::Combine($downloadsDir, 'gads_mcc_reference_table.csv')
-      Copy-Item -LiteralPath $tableCsv -Destination $downloadsCsv -Force
-      Write-Host "Copied reference table to: $downloadsCsv"
-    }
   }
+
   # Ensure pytest exists in the same environment we're using for dbt/BQ.
   & $pythonForDbt -c "import importlib.util, sys; sys.exit(0 if importlib.util.find_spec('pytest') else 1)" *> $null
   if (-not $?) {

@@ -79,6 +79,7 @@ def test_gads_mcc_reference_rows_match_fixture(bq_client):
           ad_group_name,
           Seg_T1,
           Seg_T2,
+          Seg_Camp_Type,
           Seg_COU,
           Seg_SPZ,
           Seg_List,

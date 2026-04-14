@@ -133,10 +133,21 @@ WITH
       -- Seg-T2 / Seg-T1
       SUBSTR(cd.campaign_name, 1, 3)                           AS Seg_T2,
       CASE
+        WHEN REGEXP_CONTAINS(UPPER(cd.campaign_name), r'BRA') THEN 'BRA'
+        WHEN REGEXP_CONTAINS(UPPER(cd.campaign_name), r'PRO') THEN 'PRO'
+        WHEN REGEXP_CONTAINS(UPPER(cd.campaign_name), r'REM') THEN 'REM'
+        WHEN REGEXP_CONTAINS(UPPER(cd.campaign_name), r'GEN') THEN 'REM'
+        WHEN REGEXP_CONTAINS(UPPER(cd.campaign_name), r'PRM') THEN 'REM'
+        ELSE 'NBR'
+      END AS Seg_T1,
+
+      -- Seg-Camp-Type
+      CASE
         WHEN SUBSTR(cd.campaign_name, 1, 3) = 'DGN' THEN 'DGN'
+        WHEN SUBSTR(cd.campaign_name, 1, 3) = 'DIS' THEN 'DIS'
         WHEN SUBSTR(cd.campaign_name, 1, 3) = 'SHP' THEN 'SHP'
         ELSE 'SER'
-      END AS Seg_T1,
+      END AS Seg_Camp_Type,
 
       -- Seg-COU
       CASE

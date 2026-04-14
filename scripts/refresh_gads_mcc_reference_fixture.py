@@ -24,10 +24,20 @@ CASES_CSV = ROOT / "tests" / "fixtures" / "gads_mcc_cases.csv"
 COLS = """
   customer_id, campaign_id, ad_group_id,
   campaign_name, ad_group_name,
-  Seg_T1, Seg_T2, Seg_COU, Seg_SPZ, Seg_List, Seg_Match,
+  Seg_T1, Seg_T2, Seg_Camp_Type, Seg_COU, Seg_SPZ, Seg_List, Seg_Match,
   SSE_COM, SSE_COMGroup, Seg_COM2LType,
   SVI_1, SVI_2
 """.replace("\n", " ")
+
+# Only these columns go into the `expected` block.
+# Identifiers (campaign_id, ad_group_id, campaign_name, ad_group_name, customer_id)
+# live in `filter` only — they are source data and should not be asserted as
+# computed dimension outputs.
+DIM_COLS = {
+    "Seg_T1", "Seg_T2", "Seg_Camp_Type", "Seg_COU", "Seg_SPZ",
+    "Seg_List", "Seg_Match", "SSE_COM", "SSE_COMGroup", "Seg_COM2LType",
+    "SVI_1", "SVI_2",
+}
 
 
 def _norm(v):
@@ -43,8 +53,7 @@ def _norm(v):
 
 def _row_to_expected(row) -> dict:
     r = dict(row.items())
-    keys = sorted(r.keys())
-    return {k: _norm(r[k]) for k in keys}
+    return {k: _norm(r[k]) for k in sorted(DIM_COLS) if k in r}
 
 
 def fetch_case(
@@ -76,13 +85,14 @@ def fetch_case(
         )
         pinned_rows = list(client.query(sql_pinned, job_config=pinned_cfg).result())
         if pinned_rows:
-            expected = _row_to_expected(pinned_rows[0])
+            row = {k: _norm(v) for k, v in dict(pinned_rows[0].items()).items()}
+            expected = {k: row[k] for k in sorted(DIM_COLS) if k in row}
             new_filter = dict(filt)
             # Ensure we always end up pinned at the ad group level once we have IDs.
-            new_filter["ad_group_id"] = expected.get("ad_group_id")
-            new_filter["customer_id"] = expected.get("customer_id")
-            new_filter["campaign_name"] = expected.get("campaign_name")
-            new_filter["ad_group_name"] = expected.get("ad_group_name")
+            new_filter["ad_group_id"] = row.get("ad_group_id")
+            new_filter["customer_id"] = row.get("customer_id")
+            new_filter["campaign_name"] = row.get("campaign_name")
+            new_filter["ad_group_name"] = row.get("ad_group_name")
             return new_filter, expected
 
         # Re-pin by campaign_id only.
@@ -99,13 +109,14 @@ def fetch_case(
         rows = list(client.query(sql_campaign, job_config=campaign_cfg).result())
         if not rows:
             raise RuntimeError(f"No rows for campaign_id={filt['campaign_id']!r}")
-        expected = _row_to_expected(rows[0])
+        row = {k: _norm(v) for k, v in dict(rows[0].items()).items()}
+        expected = {k: row[k] for k in sorted(DIM_COLS) if k in row}
         new_filter = dict(filt)
-        new_filter["ad_group_id"] = expected["ad_group_id"]
-        new_filter["customer_id"] = expected.get("customer_id")
+        new_filter["ad_group_id"] = row["ad_group_id"]
+        new_filter["customer_id"] = row.get("customer_id")
         # Keep names too (helpful for readability and any name-based tooling)
-        new_filter["campaign_name"] = expected.get("campaign_name")
-        new_filter["ad_group_name"] = expected.get("ad_group_name")
+        new_filter["campaign_name"] = row.get("campaign_name")
+        new_filter["ad_group_name"] = row.get("ad_group_name")
         return new_filter, expected
 
     # First try the fully pinned filter (campaign + adgroup).
@@ -124,7 +135,8 @@ def fetch_case(
     )
     pinned_rows = list(client.query(sql_pinned, job_config=pinned_cfg).result())
     if pinned_rows:
-        expected = _row_to_expected(pinned_rows[0])
+        row = {k: _norm(v) for k, v in dict(pinned_rows[0].items()).items()}
+        expected = {k: row[k] for k in sorted(DIM_COLS) if k in row}
         return dict(filt), expected
 
     # Fall back: campaign-only; pick a deterministic latest row.
@@ -142,9 +154,10 @@ def fetch_case(
     if not rows:
         raise RuntimeError(f"No rows for campaign_name={filt['campaign_name']!r}")
 
-    expected = _row_to_expected(rows[0])
+    row = {k: _norm(v) for k, v in dict(rows[0].items()).items()}
+    expected = {k: row[k] for k in sorted(DIM_COLS) if k in row}
     new_filter = dict(filt)
-    new_filter["ad_group_name"] = expected["ad_group_name"]
+    new_filter["ad_group_name"] = row["ad_group_name"]
     return new_filter, expected
 
 

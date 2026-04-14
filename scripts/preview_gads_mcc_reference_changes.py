@@ -31,6 +31,7 @@ DEFAULT_MANIFEST = ROOT / "dbt" / "target" / "manifest.json"
 DIM_COLS = [
     "Seg_T1",
     "Seg_T2",
+    "Seg_Camp_Type",
     "Seg_COU",
     "Seg_SPZ",
     "Seg_List",
@@ -80,6 +81,15 @@ def main() -> int:
 
     compiled_select = _read_compiled_select(args.manifest_path, package_name=args.package_name)
 
+    client = bigquery.Client(project=args.project)
+
+    # Determine which DIM_COLS exist in the current managed view so preview works
+    # even when introducing brand-new columns (treat missing cur_* as NULL).
+    view_table = client.get_table(view_fqn)
+    cur_cols = {f.name for f in view_table.schema}
+    cur_dim_cols = [c for c in DIM_COLS if c in cur_cols]
+    missing_cur_dim_cols = [c for c in DIM_COLS if c not in cur_cols]
+
     # Build VALUES list for pinned pairs (campaign_id, ad_group_id, case_id)
     pinned: list[tuple[str, int, int]] = []
     for c in cases:
@@ -92,7 +102,16 @@ def main() -> int:
         [f"STRUCT('{cid}' AS case_id, {camp} AS campaign_id, {ag} AS ad_group_id)" for (cid, camp, ag) in pinned]
     )
 
-    dim_select = ", ".join([f"ANY_VALUE({c}) AS {c}" for c in DIM_COLS])
+    # For new_model we expect the compiled SELECT to include all DIM_COLS referenced here.
+    new_dim_select = ", ".join([f"ANY_VALUE({c}) AS {c}" for c in DIM_COLS])
+    # For current view, only reference columns that exist; otherwise emit NULL as the column.
+    cur_dim_select_parts: list[str] = []
+    for c in cur_dim_cols:
+        cur_dim_select_parts.append(f"ANY_VALUE(c.{c}) AS {c}")
+    for c in missing_cur_dim_cols:
+        # Use NULL typed as STRING; most dimensions are STRING, and NULL compares cleanly.
+        cur_dim_select_parts.append(f"CAST(NULL AS STRING) AS {c}")
+    cur_dim_select = ", ".join(cur_dim_select_parts)
 
     sql = f"""
     WITH
@@ -112,7 +131,7 @@ def main() -> int:
           ANY_VALUE(n.customer_id) AS customer_id,
           ANY_VALUE(n.campaign_name) AS campaign_name,
           ANY_VALUE(n.ad_group_name) AS ad_group_name,
-          {dim_select}
+          {new_dim_select}
         FROM pinned p
         JOIN new_model n
           ON n.campaign_id = p.campaign_id
@@ -127,7 +146,7 @@ def main() -> int:
           ANY_VALUE(c.customer_id) AS customer_id,
           ANY_VALUE(c.campaign_name) AS campaign_name,
           ANY_VALUE(c.ad_group_name) AS ad_group_name,
-          {dim_select}
+          {cur_dim_select}
         FROM pinned p
         JOIN `{view_fqn}` c
           ON c.campaign_id = p.campaign_id
@@ -146,11 +165,11 @@ def main() -> int:
       USING (case_id, campaign_id, ad_group_id)
     """
 
-    client = bigquery.Client(project=args.project)
     rows = list(client.query(sql).result())
 
     changed_campaign_rows: list[dict[str, str]] = []
     changed_cells: list[dict[str, str]] = []
+    preview_table_rows: list[dict[str, str]] = []
 
     for r in rows:
         r = {k: _norm(v) for k, v in dict(r.items()).items()}
@@ -178,6 +197,21 @@ def main() -> int:
                         "after": "" if new is None else str(new),
                     }
                 )
+        # Wide preview table row (always emit; flag changes_made).
+        wide: dict[str, str] = {
+            "case_id": case_id,
+            "campaign_id": campaign_id,
+            "campaign_name": campaign_name,
+            "ad_group_id": ad_group_id,
+            "ad_group_name": ad_group_name,
+            "changes_made": "1" if any_change else "0",
+        }
+        for col in DIM_COLS:
+            cur = r.get(f"cur_{col}")
+            new = r.get(f"new_{col}")
+            wide[f"cur_{col}"] = "" if cur is None else str(cur)
+            wide[f"new_{col}"] = "" if new is None else str(new)
+        preview_table_rows.append(wide)
         if any_change:
             changed_campaign_rows.append(
                 {
@@ -195,6 +229,7 @@ def main() -> int:
     campaign_csv = args.artifacts_dir / "gads_mcc_preview_campaign_changes.csv"
     cell_csv = args.artifacts_dir / "gads_mcc_preview_cell_changes.csv"
     md = args.artifacts_dir / "gads_mcc_preview_campaign_changes.md"
+    table_csv = args.artifacts_dir / "gads_mcc_preview_reference_table.csv"
 
     with campaign_csv.open("w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(
@@ -220,6 +255,22 @@ def main() -> int:
         w.writeheader()
         w.writerows(changed_cells)
 
+    # Wide preview table (current vs new side-by-side)
+    table_fields = [
+        "case_id",
+        "campaign_id",
+        "ad_group_id",
+        *[f"cur_{c}" for c in DIM_COLS],
+        "campaign_name",
+        "ad_group_name",
+        *[f"new_{c}" for c in DIM_COLS],
+        "changes_made",
+    ]
+    with table_csv.open("w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=table_fields)
+        w.writeheader()
+        w.writerows(preview_table_rows)
+
     lines: list[str] = []
     lines.append("# gads_mcc preview (reference campaigns)\n")
     lines.append(f"- changes detected: **{len(changed_campaign_rows)}** campaigns")
@@ -240,6 +291,7 @@ def main() -> int:
 
     print(f"Wrote {campaign_csv}")
     print(f"Wrote {cell_csv}")
+    print(f"Wrote {table_csv}")
     print(f"Wrote {md}")
 
     return 2 if changed_campaign_rows else 0
