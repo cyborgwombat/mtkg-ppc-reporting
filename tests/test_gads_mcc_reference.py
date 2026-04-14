@@ -55,12 +55,26 @@ def test_gads_mcc_reference_rows_match_fixture(bq_client):
         filt = case["filter"]
         expected = case["expected"]
 
-        params = [
-            bigquery.ScalarQueryParameter("campaign_name", "STRING", filt["campaign_name"]),
-            bigquery.ScalarQueryParameter("ad_group_name", "STRING", filt["ad_group_name"]),
-        ]
+        if "campaign_id" in filt:
+            params = [
+                bigquery.ScalarQueryParameter("campaign_id", "INT64", int(filt["campaign_id"])),
+                bigquery.ScalarQueryParameter(
+                    "ad_group_id", "INT64", int(filt["ad_group_id"]) if "ad_group_id" in filt else None
+                ),
+            ]
+            where = "campaign_id = @campaign_id AND (@ad_group_id IS NULL OR ad_group_id = @ad_group_id)"
+        else:
+            params = [
+                bigquery.ScalarQueryParameter("campaign_name", "STRING", filt["campaign_name"]),
+                bigquery.ScalarQueryParameter("ad_group_name", "STRING", filt["ad_group_name"]),
+            ]
+            where = "campaign_name = @campaign_name AND ad_group_name = @ad_group_name"
+
         sql = f"""
         SELECT
+          customer_id,
+          campaign_id,
+          ad_group_id,
           campaign_name,
           ad_group_name,
           Seg_T1,
@@ -75,8 +89,7 @@ def test_gads_mcc_reference_rows_match_fixture(bq_client):
           SVI_1,
           SVI_2
         FROM `{view_fqn}`
-        WHERE campaign_name = @campaign_name
-          AND ad_group_name = @ad_group_name
+        WHERE {where}
         ORDER BY segments_date DESC
         LIMIT 1
         """

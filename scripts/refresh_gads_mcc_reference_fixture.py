@@ -10,15 +10,19 @@ Usage (repo root):
 from __future__ import annotations
 
 import argparse
+import csv
 import json
+import re
 from pathlib import Path
 
 from google.cloud import bigquery
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests" / "fixtures" / "gads_mcc_reference.json"
+CASES_CSV = ROOT / "tests" / "fixtures" / "gads_mcc_cases.csv"
 
 COLS = """
+  customer_id, campaign_id, ad_group_id,
   campaign_name, ad_group_name,
   Seg_T1, Seg_T2, Seg_COU, Seg_SPZ, Seg_List, Seg_Match,
   SSE_COM, SSE_COMGroup, Seg_COM2LType,
@@ -52,6 +56,58 @@ def fetch_case(
     If the pinned ad_group_name no longer exists for this campaign, we re-pin it
     to the latest available row for the campaign to keep the fixture usable over time.
     """
+    # If we have stable IDs, prefer them.
+    if "campaign_id" in filt:
+        sql_pinned = f"""
+        SELECT {COLS}
+        FROM `{view_fqn}`
+        WHERE campaign_id = @cid
+          AND (@agid IS NULL OR ad_group_id = @agid)
+        ORDER BY segments_date DESC
+        LIMIT 1
+        """
+        pinned_cfg = bigquery.QueryJobConfig(
+            query_parameters=[
+                bigquery.ScalarQueryParameter("cid", "INT64", int(filt["campaign_id"])),
+                bigquery.ScalarQueryParameter(
+                    "agid", "INT64", int(filt["ad_group_id"]) if "ad_group_id" in filt else None
+                ),
+            ]
+        )
+        pinned_rows = list(client.query(sql_pinned, job_config=pinned_cfg).result())
+        if pinned_rows:
+            expected = _row_to_expected(pinned_rows[0])
+            new_filter = dict(filt)
+            # Ensure we always end up pinned at the ad group level once we have IDs.
+            new_filter["ad_group_id"] = expected.get("ad_group_id")
+            new_filter["customer_id"] = expected.get("customer_id")
+            new_filter["campaign_name"] = expected.get("campaign_name")
+            new_filter["ad_group_name"] = expected.get("ad_group_name")
+            return new_filter, expected
+
+        # Re-pin by campaign_id only.
+        sql_campaign = f"""
+        SELECT {COLS}
+        FROM `{view_fqn}`
+        WHERE campaign_id = @cid
+        ORDER BY segments_date DESC, ad_group_id ASC
+        LIMIT 1
+        """
+        campaign_cfg = bigquery.QueryJobConfig(
+            query_parameters=[bigquery.ScalarQueryParameter("cid", "INT64", int(filt["campaign_id"]))],
+        )
+        rows = list(client.query(sql_campaign, job_config=campaign_cfg).result())
+        if not rows:
+            raise RuntimeError(f"No rows for campaign_id={filt['campaign_id']!r}")
+        expected = _row_to_expected(rows[0])
+        new_filter = dict(filt)
+        new_filter["ad_group_id"] = expected["ad_group_id"]
+        new_filter["customer_id"] = expected.get("customer_id")
+        # Keep names too (helpful for readability and any name-based tooling)
+        new_filter["campaign_name"] = expected.get("campaign_name")
+        new_filter["ad_group_name"] = expected.get("ad_group_name")
+        return new_filter, expected
+
     # First try the fully pinned filter (campaign + adgroup).
     sql_pinned = f"""
     SELECT {COLS}
@@ -92,6 +148,47 @@ def fetch_case(
     return new_filter, expected
 
 
+def _load_cases_from_csv() -> list[dict]:
+    if not CASES_CSV.exists():
+        return []
+    rows: list[dict] = []
+    with CASES_CSV.open("r", encoding="utf-8", newline="") as f:
+        reader = csv.DictReader(f)
+        for r in reader:
+            # Support either:
+            # - case_id,campaign_id[,note]
+            # - campaign_name,campaign_id
+            campaign_name = (r.get("campaign_name") or "").strip()
+            case_id = (r.get("case_id") or "").strip()
+            campaign_id = (r.get("campaign_id") or "").strip()
+            note = (r.get("note") or "").strip()
+            if not campaign_id:
+                continue
+            if not case_id:
+                if campaign_name:
+                    slug = re.sub(r"[^a-z0-9]+", "_", campaign_name.lower()).strip("_")
+                    case_id = slug or f"campaign_{campaign_id}"
+                else:
+                    case_id = f"campaign_{campaign_id}"
+            rows.append(
+                {
+                    "id": case_id,
+                    "note": note or (campaign_name if campaign_name else f"campaign_id={campaign_id}"),
+                    "filter": {"campaign_id": int(campaign_id)},
+                    "expected": {},
+                }
+            )
+    # Deduplicate by id, then by campaign_id
+    seen_ids: set[str] = set()
+    out: list[dict] = []
+    for c in rows:
+        if c["id"] in seen_ids:
+            continue
+        seen_ids.add(c["id"])
+        out.append(c)
+    return out
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Refresh gads_mcc reference fixture from BigQuery.")
     parser.add_argument(
@@ -105,6 +202,12 @@ def main() -> int:
     data = json.loads(FIXTURE.read_text(encoding="utf-8"))
     client = bigquery.Client(project="reporting-446813")
     view = data["view_fqn"]
+
+    # If a cases CSV exists and we're writing, use it as the source of truth for which campaigns to track.
+    if args.write:
+        csv_cases = _load_cases_from_csv()
+        if csv_cases:
+            data["cases"] = csv_cases
 
     updates: list[tuple[str, dict]] = []
     for case in data["cases"]:

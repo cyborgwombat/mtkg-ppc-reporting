@@ -1,35 +1,15 @@
 {
   "view_fqn": "reporting-446813.marketing_analytics.gads_mcc",
-  "fixture_version": 7,
+  "fixture_version": 15,
   "description": "Pinned campaign/ad_group rows and expected segmentation outputs for regression checks. Updated automatically by scripts/refresh_gads_mcc_reference_fixture.py --write (e.g. from run_gads_mcc.ps1 after deploy).",
   "cases": [
     {
-      "id": "dgn_prefix",
-      "note": "First 3 chars DGN -> Seg_T1 DGN",
+      "id": "shp_en_gb_mp_spz",
+      "note": "SHP-EN-GB-MP-SPZ",
       "filter": {
-        "campaign_name": "DGN-EN-GB-PRO",
-        "ad_group_name": "PUR.LAL.0025"
-      },
-      "expected": {
-        "SSE_COM": "-",
-        "SSE_COMGroup": "-",
-        "SVI_1": null,
-        "SVI_2": null,
-        "Seg_COM2LType": "---",
-        "Seg_COU": "GB",
-        "Seg_List": "---",
-        "Seg_Match": "---",
-        "Seg_SPZ": 0,
-        "Seg_T1": "DGN",
-        "Seg_T2": "DGN",
-        "ad_group_name": "PUR.LAL.0025",
-        "campaign_name": "DGN-EN-GB-PRO"
-      }
-    },
-    {
-      "id": "shp_prefix_with_spz",
-      "note": "SHP campaign with SPZ in name (Seg_SPZ=1)",
-      "filter": {
+        "campaign_id": 23419451035,
+        "ad_group_id": 188205326541,
+        "customer_id": 5543760856,
         "campaign_name": "SHP-EN-GB-MP-SPZ",
         "ad_group_name": "COM-MP-EN-GB-EXP-EM"
       },
@@ -45,39 +25,51 @@
         "Seg_SPZ": 1,
         "Seg_T1": "SHP",
         "Seg_T2": "SHP",
+        "ad_group_id": 188205326541,
         "ad_group_name": "COM-MP-EN-GB-EXP-EM",
-        "campaign_name": "SHP-EN-GB-MP-SPZ"
+        "campaign_id": 23419451035,
+        "campaign_name": "SHP-EN-GB-MP-SPZ",
+        "customer_id": 5543760856
       }
     },
     {
-      "id": "com_ser",
-      "note": "COM prefix -> Seg_T2 COM, Seg_T1 SER (not SHP/DGN)",
+      "id": "shp_en_gb_mp_spz_lva",
+      "note": "SHP-EN-GB-MP-SPZ-LVA",
       "filter": {
-        "campaign_name": "COM-EN-GB-PAB-1L",
-        "ad_group_name": "1L_EM|COM-CL2.PAB"
+        "campaign_id": 23746787221,
+        "ad_group_id": 194947582309,
+        "customer_id": 5543760856,
+        "campaign_name": "SHP-EN-GB-MP-SPZ-LVA",
+        "ad_group_name": "COM-MP-EN-GB-FRE-BM"
       },
       "expected": {
-        "SSE_COM": "PAB",
-        "SSE_COMGroup": "KIP",
-        "SVI_1": "COM_KIP",
-        "SVI_2": "COM_KIP_1L",
+        "SSE_COM": "-",
+        "SSE_COMGroup": "-",
+        "SVI_1": "SHP",
+        "SVI_2": "FRE-BM",
         "Seg_COM2LType": "---",
         "Seg_COU": "GB",
-        "Seg_List": "1L",
-        "Seg_Match": "EM",
-        "Seg_SPZ": 0,
-        "Seg_T1": "SER",
-        "Seg_T2": "COM",
-        "ad_group_name": "1L_EM|COM-CL2.PAB",
-        "campaign_name": "COM-EN-GB-PAB-1L"
+        "Seg_List": "---",
+        "Seg_Match": "BM",
+        "Seg_SPZ": 1,
+        "Seg_T1": "SHP",
+        "Seg_T2": "SHP",
+        "ad_group_id": 194947582309,
+        "ad_group_name": "COM-MP-EN-GB-FRE-BM",
+        "campaign_id": 23746787221,
+        "campaign_name": "SHP-EN-GB-MP-SPZ-LVA",
+        "customer_id": 5543760856
       }
     },
     {
-      "id": "spz_prefix",
-      "note": "Campaign name starts SPZ; Seg_SPZ=1, Seg_T2=SPZ",
+      "id": "spz_en_gb_npo",
+      "note": "SPZ-EN-GB-NPO",
       "filter": {
-        "campaign_name": "SPZ-EN-GB-STN",
-        "ad_group_name": "2L_PM|SPZ-STN.015mg"
+        "campaign_id": 23410283751,
+        "ad_group_id": 189700024486,
+        "customer_id": 5543760856,
+        "campaign_name": "SPZ-EN-GB-NPO",
+        "ad_group_name": "1L_EM||SPZ.NPO"
       },
       "expected": {
         "SSE_COM": "-",
@@ -86,44 +78,85 @@
         "SVI_2": null,
         "Seg_COM2LType": "---",
         "Seg_COU": "GB",
-        "Seg_List": "2L",
-        "Seg_Match": "PM",
+        "Seg_List": "1L",
+        "Seg_Match": "EM",
         "Seg_SPZ": 1,
         "Seg_T1": "SER",
         "Seg_T2": "SPZ",
-        "ad_group_name": "2L_PM|SPZ-STN.015mg",
-        "campaign_name": "SPZ-EN-GB-STN"
+        "ad_group_id": 189700024486,
+        "ad_group_name": "1L_EM||SPZ.NPO",
+        "campaign_id": 23410283751,
+        "campaign_name": "SPZ-EN-GB-NPO",
+        "customer_id": 5543760856
       }
     },
     {
-      "id": "nbr_prefix",
-      "note": "NBR prefix -> SVI from Seg_List",
+      "id": "spz_en_gb_vel",
+      "note": "SPZ-EN-GB-VEL",
       "filter": {
-        "campaign_name": "NBR-DE-AT-NPO",
-        "ad_group_name": "1L_PM|NBR-NPO"
+        "campaign_id": 23739382074,
+        "ad_group_id": 194983287109,
+        "customer_id": 5543760856,
+        "campaign_name": "SPZ-EN-GB-VEL",
+        "ad_group_name": "1L_EM||SPZ.VEL"
       },
       "expected": {
         "SSE_COM": "-",
         "SSE_COMGroup": "-",
-        "SVI_1": "NBR_1L",
-        "SVI_2": "NBR_1L",
+        "SVI_1": null,
+        "SVI_2": null,
         "Seg_COM2LType": "---",
-        "Seg_COU": "AT",
+        "Seg_COU": "GB",
         "Seg_List": "1L",
-        "Seg_Match": "PM",
-        "Seg_SPZ": 0,
+        "Seg_Match": "EM",
+        "Seg_SPZ": 1,
         "Seg_T1": "SER",
-        "Seg_T2": "NBR",
-        "ad_group_name": "1L_PM|NBR-NPO",
-        "campaign_name": "NBR-DE-AT-NPO"
+        "Seg_T2": "SPZ",
+        "ad_group_id": 194983287109,
+        "ad_group_name": "1L_EM||SPZ.VEL",
+        "campaign_id": 23739382074,
+        "campaign_name": "SPZ-EN-GB-VEL",
+        "customer_id": 5543760856
       }
     },
     {
-      "id": "bra_prefix",
-      "note": "BRA prefix -> no SVI branch",
+      "id": "spz_en_gb_fre",
+      "note": "SPZ-EN-GB-FRE",
       "filter": {
+        "campaign_id": 23746689970,
+        "ad_group_id": 192209338981,
+        "customer_id": 5543760856,
+        "campaign_name": "SPZ-EN-GB-FRE",
+        "ad_group_name": "1L_PM||SPZ.FR2"
+      },
+      "expected": {
+        "SSE_COM": "-",
+        "SSE_COMGroup": "-",
+        "SVI_1": null,
+        "SVI_2": null,
+        "Seg_COM2LType": "---",
+        "Seg_COU": "GB",
+        "Seg_List": "1L",
+        "Seg_Match": "PM",
+        "Seg_SPZ": 1,
+        "Seg_T1": "SER",
+        "Seg_T2": "SPZ",
+        "ad_group_id": 192209338981,
+        "ad_group_name": "1L_PM||SPZ.FR2",
+        "campaign_id": 23746689970,
+        "campaign_name": "SPZ-EN-GB-FRE",
+        "customer_id": 5543760856
+      }
+    },
+    {
+      "id": "bra_en_gb_npo",
+      "note": "BRA-EN-GB-NPO",
+      "filter": {
+        "campaign_id": 22237317325,
+        "ad_group_id": 192577451009,
+        "customer_id": 5543760856,
         "campaign_name": "BRA-EN-GB-NPO",
-        "ad_group_name": "1L_EM||BRA.NPO"
+        "ad_group_name": "1L_EM||BRA.DIS"
       },
       "expected": {
         "SSE_COM": "-",
@@ -137,37 +170,20 @@
         "Seg_SPZ": 0,
         "Seg_T1": "SER",
         "Seg_T2": "BRA",
-        "ad_group_name": "1L_EM||BRA.NPO",
-        "campaign_name": "BRA-EN-GB-NPO"
+        "ad_group_id": 192577451009,
+        "ad_group_name": "1L_EM||BRA.DIS",
+        "campaign_id": 22237317325,
+        "campaign_name": "BRA-EN-GB-NPO",
+        "customer_id": 5543760856
       }
     },
     {
-      "id": "shp_name_contains_spz",
-      "note": "SHP + SPZ substring; pinned SVI_2 row",
+      "id": "shp_en_gb_lp_bra",
+      "note": "SHP-EN-GB-LP-BRA",
       "filter": {
-        "campaign_name": "SHP-EN-GB-HP-SPZ",
-        "ad_group_name": "COM-HP-EN-GB-ALL-BM"
-      },
-      "expected": {
-        "SSE_COM": "-",
-        "SSE_COMGroup": "-",
-        "SVI_1": "SHP",
-        "SVI_2": "ALL-BM",
-        "Seg_COM2LType": "---",
-        "Seg_COU": "GB",
-        "Seg_List": "---",
-        "Seg_Match": "BM",
-        "Seg_SPZ": 1,
-        "Seg_T1": "SHP",
-        "Seg_T2": "SHP",
-        "ad_group_name": "COM-HP-EN-GB-ALL-BM",
-        "campaign_name": "SHP-EN-GB-HP-SPZ"
-      }
-    },
-    {
-      "id": "shp_name_contains_bra",
-      "note": "SHP + BRA substring in campaign name; SVI_2 from ad_group tail",
-      "filter": {
+        "campaign_id": 23471194947,
+        "ad_group_id": 190564097943,
+        "customer_id": 5543760856,
         "campaign_name": "SHP-EN-GB-LP-BRA",
         "ad_group_name": "COM-LP-EN-GB-BRA-BM"
       },
@@ -183,8 +199,272 @@
         "Seg_SPZ": 0,
         "Seg_T1": "SHP",
         "Seg_T2": "SHP",
+        "ad_group_id": 190564097943,
         "ad_group_name": "COM-LP-EN-GB-BRA-BM",
-        "campaign_name": "SHP-EN-GB-LP-BRA"
+        "campaign_id": 23471194947,
+        "campaign_name": "SHP-EN-GB-LP-BRA",
+        "customer_id": 5543760856
+      }
+    },
+    {
+      "id": "shp_en_gb_hp",
+      "note": "SHP-EN-GB-HP",
+      "filter": {
+        "campaign_id": 21090738925,
+        "ad_group_id": 168650171217,
+        "customer_id": 5543760856,
+        "campaign_name": "SHP-EN-GB-HP",
+        "ad_group_name": "COM-HP-EN-GB-ALL-BM"
+      },
+      "expected": {
+        "SSE_COM": "-",
+        "SSE_COMGroup": "-",
+        "SVI_1": "SHP",
+        "SVI_2": "ALL-BM",
+        "Seg_COM2LType": "---",
+        "Seg_COU": "GB",
+        "Seg_List": "---",
+        "Seg_Match": "BM",
+        "Seg_SPZ": 0,
+        "Seg_T1": "SHP",
+        "Seg_T2": "SHP",
+        "ad_group_id": 168650171217,
+        "ad_group_name": "COM-HP-EN-GB-ALL-BM",
+        "campaign_id": 21090738925,
+        "campaign_name": "SHP-EN-GB-HP",
+        "customer_id": 5543760856
+      }
+    },
+    {
+      "id": "shp_en_gb_m2",
+      "note": "SHP-EN-GB-M2",
+      "filter": {
+        "campaign_id": 23615103280,
+        "ad_group_id": 200546855944,
+        "customer_id": 5543760856,
+        "campaign_name": "SHP-EN-GB-M2",
+        "ad_group_name": "COM-MP-EN-GB-ZYN-EM"
+      },
+      "expected": {
+        "SSE_COM": "-",
+        "SSE_COMGroup": "-",
+        "SVI_1": "SHP",
+        "SVI_2": "ZYN-EM",
+        "Seg_COM2LType": "---",
+        "Seg_COU": "GB",
+        "Seg_List": "---",
+        "Seg_Match": "EM",
+        "Seg_SPZ": 0,
+        "Seg_T1": "SHP",
+        "Seg_T2": "SHP",
+        "ad_group_id": 200546855944,
+        "ad_group_name": "COM-MP-EN-GB-ZYN-EM",
+        "campaign_id": 23615103280,
+        "campaign_name": "SHP-EN-GB-M2",
+        "customer_id": 5543760856
+      }
+    },
+    {
+      "id": "nbr_en_gb_exp",
+      "note": "NBR-EN-GB-EXP",
+      "filter": {
+        "campaign_id": 20792251580,
+        "ad_group_id": 153704694457,
+        "customer_id": 5543760856,
+        "campaign_name": "NBR-EN-GB-EXP",
+        "ad_group_name": "1L_PM|NBR.NPO"
+      },
+      "expected": {
+        "SSE_COM": "-",
+        "SSE_COMGroup": "-",
+        "SVI_1": "NBR_1L",
+        "SVI_2": "NBR_1L",
+        "Seg_COM2LType": "---",
+        "Seg_COU": "GB",
+        "Seg_List": "1L",
+        "Seg_Match": "PM",
+        "Seg_SPZ": 0,
+        "Seg_T1": "SER",
+        "Seg_T2": "NBR",
+        "ad_group_id": 153704694457,
+        "ad_group_name": "1L_PM|NBR.NPO",
+        "campaign_id": 20792251580,
+        "campaign_name": "NBR-EN-GB-EXP",
+        "customer_id": 5543760856
+      }
+    },
+    {
+      "id": "mak_en_gb_mk1_1l_em",
+      "note": "MAK-EN-GB-MK1-1L-EM",
+      "filter": {
+        "campaign_id": 22694073511,
+        "ad_group_id": 182611666273,
+        "customer_id": 5543760856,
+        "campaign_name": "MAK-EN-GB-MK1-1L-EM",
+        "ad_group_name": "1L_EM||MAK.SNL"
+      },
+      "expected": {
+        "SSE_COM": "-",
+        "SSE_COMGroup": "-",
+        "SVI_1": null,
+        "SVI_2": null,
+        "Seg_COM2LType": "---",
+        "Seg_COU": "GB",
+        "Seg_List": "1L",
+        "Seg_Match": "EM",
+        "Seg_SPZ": 0,
+        "Seg_T1": "SER",
+        "Seg_T2": "MAK",
+        "ad_group_id": 182611666273,
+        "ad_group_name": "1L_EM||MAK.SNL",
+        "campaign_id": 22694073511,
+        "campaign_name": "MAK-EN-GB-MK1-1L-EM",
+        "customer_id": 5543760856
+      }
+    },
+    {
+      "id": "com_en_gb_zyn_1l",
+      "note": "COM-EN-GB-ZYN-1L",
+      "filter": {
+        "campaign_id": 20785923036,
+        "ad_group_id": 166649229576,
+        "customer_id": 5543760856,
+        "campaign_name": "COM-EN-GB-ZYN-1L",
+        "ad_group_name": "1L_PM|COM-CL1.ZYN"
+      },
+      "expected": {
+        "SSE_COM": "ZYN",
+        "SSE_COMGroup": "ZYN",
+        "SVI_1": "COM_ZYN",
+        "SVI_2": "COM_ZYN_1L",
+        "Seg_COM2LType": "---",
+        "Seg_COU": "GB",
+        "Seg_List": "1L",
+        "Seg_Match": "PM",
+        "Seg_SPZ": 0,
+        "Seg_T1": "SER",
+        "Seg_T2": "COM",
+        "ad_group_id": 166649229576,
+        "ad_group_name": "1L_PM|COM-CL1.ZYN",
+        "campaign_id": 20785923036,
+        "campaign_name": "COM-EN-GB-ZYN-1L",
+        "customer_id": 5543760856
+      }
+    },
+    {
+      "id": "com_en_gb_fum_2l",
+      "note": "COM-EN-GB-FUM-2L",
+      "filter": {
+        "campaign_id": 21698128714,
+        "ad_group_id": 175852469508,
+        "customer_id": 5543760856,
+        "campaign_name": "COM-EN-GB-FUM-2L",
+        "ad_group_name": "2L_PM|COM-FUM-STW.superstrong"
+      },
+      "expected": {
+        "SSE_COM": "FUM",
+        "SSE_COMGroup": "Other",
+        "SVI_1": "COM_Other",
+        "SVI_2": "COM_Other_2L",
+        "Seg_COM2LType": "STW",
+        "Seg_COU": "GB",
+        "Seg_List": "2L",
+        "Seg_Match": "PM",
+        "Seg_SPZ": 0,
+        "Seg_T1": "SER",
+        "Seg_T2": "COM",
+        "ad_group_id": 175852469508,
+        "ad_group_name": "2L_PM|COM-FUM-STW.superstrong",
+        "campaign_id": 21698128714,
+        "campaign_name": "COM-EN-GB-FUM-2L",
+        "customer_id": 5543760856
+      }
+    },
+    {
+      "id": "com_en_gb_zyn_1l_lva",
+      "note": "COM-EN-GB-ZYN-1L-LVA",
+      "filter": {
+        "campaign_id": 23737018473,
+        "ad_group_id": 194603639265,
+        "customer_id": 5543760856,
+        "campaign_name": "COM-EN-GB-ZYN-1L-LVA",
+        "ad_group_name": "1L_EM|COM-CL1.ZYN-LVA"
+      },
+      "expected": {
+        "SSE_COM": "ZYN",
+        "SSE_COMGroup": "ZYN",
+        "SVI_1": "COM_ZYN",
+        "SVI_2": "COM_ZYN_1L",
+        "Seg_COM2LType": "---",
+        "Seg_COU": "GB",
+        "Seg_List": "1L",
+        "Seg_Match": "EM",
+        "Seg_SPZ": 0,
+        "Seg_T1": "SER",
+        "Seg_T2": "COM",
+        "ad_group_id": 194603639265,
+        "ad_group_name": "1L_EM|COM-CL1.ZYN-LVA",
+        "campaign_id": 23737018473,
+        "campaign_name": "COM-EN-GB-ZYN-1L-LVA",
+        "customer_id": 5543760856
+      }
+    },
+    {
+      "id": "dgn_en_gb_rem",
+      "note": "DGN-EN-GB-REM",
+      "filter": {
+        "campaign_id": 23637289625,
+        "ad_group_id": 200843639424,
+        "customer_id": 2940695058,
+        "campaign_name": "DGN-EN-GB-REM",
+        "ad_group_name": "PUR.ALL"
+      },
+      "expected": {
+        "SSE_COM": "-",
+        "SSE_COMGroup": "-",
+        "SVI_1": null,
+        "SVI_2": null,
+        "Seg_COM2LType": "---",
+        "Seg_COU": "GB",
+        "Seg_List": "---",
+        "Seg_Match": "EM",
+        "Seg_SPZ": 0,
+        "Seg_T1": "DGN",
+        "Seg_T2": "DGN",
+        "ad_group_id": 200843639424,
+        "ad_group_name": "PUR.ALL",
+        "campaign_id": 23637289625,
+        "campaign_name": "DGN-EN-GB-REM",
+        "customer_id": 2940695058
+      }
+    },
+    {
+      "id": "dgn_en_gb_pro",
+      "note": "DGN-EN-GB-PRO",
+      "filter": {
+        "campaign_id": 23650400050,
+        "ad_group_id": 192477268765,
+        "customer_id": 2940695058,
+        "campaign_name": "DGN-EN-GB-PRO",
+        "ad_group_name": "PUR.LAL.0025"
+      },
+      "expected": {
+        "SSE_COM": "-",
+        "SSE_COMGroup": "-",
+        "SVI_1": null,
+        "SVI_2": null,
+        "Seg_COM2LType": "---",
+        "Seg_COU": "GB",
+        "Seg_List": "---",
+        "Seg_Match": "---",
+        "Seg_SPZ": 0,
+        "Seg_T1": "DGN",
+        "Seg_T2": "DGN",
+        "ad_group_id": 192477268765,
+        "ad_group_name": "PUR.LAL.0025",
+        "campaign_id": 23650400050,
+        "campaign_name": "DGN-EN-GB-PRO",
+        "customer_id": 2940695058
       }
     }
   ]

@@ -12,8 +12,17 @@ param(
   # Skip auto-creation/repair of .venv; use py -3.12/-3.11 or an existing compatible interpreter only
   [switch]$NoBootstrap,
 
+  # Skip preview gate (by default we preview changes and require approval if reference campaigns would change)
+  [switch]$SkipPreview,
+
+  # Automatically approve applying view even if preview finds changes (non-interactive)
+  [switch]$AutoApprove,
+
   # Do not refresh tests/fixtures/gads_mcc_reference.json or run pytest after deploy
-  [switch]$SkipReferenceFixture
+  [switch]$SkipReferenceFixture,
+
+  # Skip exporting artifacts/gads_mcc_reference_table.csv (defaults to export on every QA run)
+  [switch]$SkipReferenceTableExport
 )
 
 $ErrorActionPreference = "Stop"
@@ -259,6 +268,48 @@ if (-not (Test-Path -LiteralPath $manifestPath)) {
   Write-Error "Missing: $manifestPath - dbt compile did not produce a manifest."
 }
 
+# Preview gate (reference campaigns only): compare compiled model vs current view before applying.
+if (-not $SkipPreview) {
+  $artifactsDir = [System.IO.Path]::Combine($repoRoot, 'artifacts')
+  New-Item -ItemType Directory -Force -Path $artifactsDir *> $null
+  Write-Host "Previewing reference-campaign changes (no BigQuery writes)..."
+  & $pythonForDbt scripts/preview_gads_mcc_reference_changes.py --manifest-path $manifestPath --project $ProjectId --artifacts-dir $artifactsDir
+  $previewExit = $LASTEXITCODE
+  if ($previewExit -eq 1) {
+    Write-Error "Preview failed (see errors above)."
+  }
+  # Print a short preview summary to the console.
+  $previewCsv = [System.IO.Path]::Combine($artifactsDir, 'gads_mcc_preview_campaign_changes.csv')
+  if (Test-Path -LiteralPath $previewCsv) {
+    $previewRows = Import-Csv $previewCsv
+    $changedCount = @($previewRows).Count
+    if ($changedCount -gt 0) {
+      Write-Host ""
+      Write-Host ("Preview summary: {0} reference campaign(s) would change." -f $changedCount)
+      $previewRows |
+        Select-Object -First 10 case_id,campaign_id,campaign_name,ad_group_id,changed_columns |
+        Format-Table -AutoSize
+      if ($changedCount -gt 10) {
+        Write-Host ("(Showing first 10; see {0} for full list)" -f $previewCsv)
+      }
+      Write-Host "See artifacts/gads_mcc_preview_campaign_changes.md for a readable summary."
+      Write-Host ""
+    } else {
+      Write-Host "Preview summary: no reference campaigns would change."
+    }
+  }
+  elseif ($previewExit -eq 2) {
+    Write-Host "Preview detected changes in reference campaigns."
+    Write-Host "See artifacts/gads_mcc_preview_campaign_changes.md and .csv"
+    if (-not $AutoApprove) {
+      $ans = Read-Host "Apply the view anyway? Type 'YES' to continue"
+      if ($ans -ne "YES") {
+        Write-Error "Aborted (preview changes not approved)."
+      }
+    }
+  }
+}
+
 Write-Host "Applying managed view + running invariants..."
 $invariantsPath = [System.IO.Path]::Combine($repoRoot, 'dbt', 'invariants')
 & $pythonForDbt scripts/run_gads_mcc_compile_apply_and_invariants.py --project $ProjectId --manifest-path $manifestPath --invariants-dir $invariantsPath
@@ -268,9 +319,46 @@ if (-not $?) {
 
 if (-not $SkipReferenceFixture) {
   Write-Host "Refreshing segmentation reference fixture + regression test..."
+  $fixturePath = [System.IO.Path]::Combine($repoRoot, 'tests', 'fixtures', 'gads_mcc_reference.json')
+  $artifactsDir = [System.IO.Path]::Combine($repoRoot, 'artifacts')
+  New-Item -ItemType Directory -Force -Path $artifactsDir *> $null
+  $beforeFixture = [System.IO.Path]::Combine($artifactsDir, 'gads_mcc_reference.before.json')
+  if (Test-Path -LiteralPath $fixturePath) {
+    Copy-Item -LiteralPath $fixturePath -Destination $beforeFixture -Force
+  }
+
   & $pythonForDbt scripts/refresh_gads_mcc_reference_fixture.py --write
   if (-not $?) {
     Write-Error "refresh_gads_mcc_reference_fixture.py failed."
+  }
+
+  if (Test-Path -LiteralPath $beforeFixture) {
+    & $pythonForDbt scripts/diff_gads_mcc_reference_fixture.py --before $beforeFixture --after $fixturePath
+    if (-not $?) {
+      Write-Error "diff_gads_mcc_reference_fixture.py failed."
+    }
+  }
+
+  if (-not $SkipReferenceTableExport) {
+    Write-Host "Exporting reference table (CSV)..."
+    $tableCsv = [System.IO.Path]::Combine($artifactsDir, 'gads_mcc_reference_table.csv')
+    $changesCsv = [System.IO.Path]::Combine($artifactsDir, 'gads_mcc_reference_campaign_changes.csv')
+    if (Test-Path -LiteralPath $changesCsv) {
+      & $pythonForDbt scripts/export_gads_mcc_reference_table.py --csv-out $tableCsv --changes-from $changesCsv
+    } else {
+      & $pythonForDbt scripts/export_gads_mcc_reference_table.py --csv-out $tableCsv
+    }
+    if (-not $?) {
+      Write-Error "export_gads_mcc_reference_table.py failed."
+    }
+
+    # Convenience: copy to Downloads for quick manual inspection.
+    $downloadsDir = [System.IO.Path]::Combine($env:USERPROFILE, 'Downloads')
+    if (Test-Path -LiteralPath $downloadsDir) {
+      $downloadsCsv = [System.IO.Path]::Combine($downloadsDir, 'gads_mcc_reference_table.csv')
+      Copy-Item -LiteralPath $tableCsv -Destination $downloadsCsv -Force
+      Write-Host "Copied reference table to: $downloadsCsv"
+    }
   }
   # Ensure pytest exists in the same environment we're using for dbt/BQ.
   & $pythonForDbt -c "import importlib.util, sys; sys.exit(0 if importlib.util.find_spec('pytest') else 1)" *> $null
