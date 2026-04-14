@@ -1,6 +1,6 @@
 {
   "view_fqn": "reporting-446813.marketing_analytics.gads_mcc",
-  "fixture_version": 2,
+  "fixture_version": 7,
   "description": "Pinned campaign/ad_group rows and expected segmentation outputs for regression checks. Updated automatically by scripts/refresh_gads_mcc_reference_fixture.py --write (e.g. from run_gads_mcc.ps1 after deploy).",
   "cases": [
     {
@@ -77,7 +77,7 @@
       "note": "Campaign name starts SPZ; Seg_SPZ=1, Seg_T2=SPZ",
       "filter": {
         "campaign_name": "SPZ-EN-GB-STN",
-        "ad_group_name": "2L_PM|SPZ-STN.6mg"
+        "ad_group_name": "2L_PM|SPZ-STN.015mg"
       },
       "expected": {
         "SSE_COM": "-",
@@ -91,7 +91,7 @@
         "Seg_SPZ": 1,
         "Seg_T1": "SER",
         "Seg_T2": "SPZ",
-        "ad_group_name": "2L_PM|SPZ-STN.6mg",
+        "ad_group_name": "2L_PM|SPZ-STN.015mg",
         "campaign_name": "SPZ-EN-GB-STN"
       }
     },

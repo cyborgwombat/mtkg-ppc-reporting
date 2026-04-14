@@ -37,26 +37,59 @@ def _norm(v):
     return v
 
 
-def fetch_expected(client: bigquery.Client, view_fqn: str, filt: dict) -> dict:
-    sql = f"""
+def _row_to_expected(row) -> dict:
+    r = dict(row.items())
+    keys = sorted(r.keys())
+    return {k: _norm(r[k]) for k in keys}
+
+
+def fetch_case(
+    client: bigquery.Client, view_fqn: str, filt: dict
+) -> tuple[dict, dict]:
+    """
+    Returns (new_filter, expected).
+
+    If the pinned ad_group_name no longer exists for this campaign, we re-pin it
+    to the latest available row for the campaign to keep the fixture usable over time.
+    """
+    # First try the fully pinned filter (campaign + adgroup).
+    sql_pinned = f"""
     SELECT {COLS}
     FROM `{view_fqn}`
     WHERE campaign_name = @cname AND ad_group_name = @ag
     ORDER BY segments_date DESC
     LIMIT 1
     """
-    job_config = bigquery.QueryJobConfig(
+    pinned_cfg = bigquery.QueryJobConfig(
         query_parameters=[
             bigquery.ScalarQueryParameter("cname", "STRING", filt["campaign_name"]),
             bigquery.ScalarQueryParameter("ag", "STRING", filt["ad_group_name"]),
         ]
     )
-    rows = list(client.query(sql, job_config=job_config).result())
+    pinned_rows = list(client.query(sql_pinned, job_config=pinned_cfg).result())
+    if pinned_rows:
+        expected = _row_to_expected(pinned_rows[0])
+        return dict(filt), expected
+
+    # Fall back: campaign-only; pick a deterministic latest row.
+    sql_campaign = f"""
+    SELECT {COLS}
+    FROM `{view_fqn}`
+    WHERE campaign_name = @cname
+    ORDER BY segments_date DESC, ad_group_name ASC
+    LIMIT 1
+    """
+    campaign_cfg = bigquery.QueryJobConfig(
+        query_parameters=[bigquery.ScalarQueryParameter("cname", "STRING", filt["campaign_name"])]
+    )
+    rows = list(client.query(sql_campaign, job_config=campaign_cfg).result())
     if not rows:
-        raise RuntimeError(f"No row for filter {filt!r}")
-    r = dict(rows[0].items())
-    keys = sorted(r.keys())
-    return {k: _norm(r[k]) for k in keys}
+        raise RuntimeError(f"No rows for campaign_name={filt['campaign_name']!r}")
+
+    expected = _row_to_expected(rows[0])
+    new_filter = dict(filt)
+    new_filter["ad_group_name"] = expected["ad_group_name"]
+    return new_filter, expected
 
 
 def main() -> int:
@@ -78,10 +111,12 @@ def main() -> int:
         cid = case["id"]
         filt = case["filter"]
         try:
-            exp = fetch_expected(client, view, filt)
+            new_filt, exp = fetch_case(client, view, filt)
         except RuntimeError as e:
             print(f"ERROR [{cid}]: {e}", flush=True)
             return 1
+        # Persist any re-pinning into the fixture.
+        case["filter"] = new_filt
         updates.append((cid, exp))
         if not args.write:
             print(f"=== {cid} ===")

@@ -272,6 +272,15 @@ if (-not $SkipReferenceFixture) {
   if (-not $?) {
     Write-Error "refresh_gads_mcc_reference_fixture.py failed."
   }
+  # Ensure pytest exists in the same environment we're using for dbt/BQ.
+  & $pythonForDbt -c "import importlib.util, sys; sys.exit(0 if importlib.util.find_spec('pytest') else 1)" *> $null
+  if (-not $?) {
+    Write-Host "pytest not found; installing..."
+    & $pythonForDbt -m pip install pytest
+    if (-not $?) {
+      Write-Error "Failed to install pytest."
+    }
+  }
   & $pythonForDbt -m pytest tests/test_gads_mcc_reference.py -q
   if (-not $?) {
     Write-Error "tests/test_gads_mcc_reference.py failed."
