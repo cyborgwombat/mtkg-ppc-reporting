@@ -22,7 +22,13 @@ param(
   [switch]$SkipReferenceFixture,
 
   # Skip exporting artifacts/gads_mcc_reference_table.csv (defaults to export on every QA run)
-  [switch]$SkipReferenceTableExport
+  [switch]$SkipReferenceTableExport,
+
+  # Print live view stats (NULL counts etc.) and optionally export a local sample CSV.
+  [switch]$InspectView,
+
+  # When -InspectView is set, also export a local sample (default 5k rows) to artifacts/csv/gads_mcc_sample.csv
+  [switch]$InspectViewExportSample
 )
 
 $ErrorActionPreference = "Stop"
@@ -337,7 +343,7 @@ if (-not $?) {
 # ---------------------------------------------------------------------------
 # Dimension logic reference (always regenerate after apply).
 # ---------------------------------------------------------------------------
-Write-Host "Exporting dimension logic reference..."
+Write-Host "Exporting segmentation logic snippet..."
 & $pythonForDbt scripts/export_dimension_logic.py
 if (-not $?) {
   Write-Warning "export_dimension_logic.py failed (non-fatal)."
@@ -389,6 +395,53 @@ if (-not $SkipReferenceFixture) {
     if (-not $?) {
       Write-Error "export_gads_mcc_reference_table.py failed."
     }
+
+    # Mirror preview behavior: copy reference table export to Downloads (plain + timestamped).
+    $downloadsDir = [System.IO.Path]::Combine($env:USERPROFILE, 'Downloads')
+    if ((Test-Path -LiteralPath $tableCsv) -and (Test-Path -LiteralPath $downloadsDir)) {
+      $timestamp = Get-Date -Format "yyyyMMdd_HHmmss"
+      Copy-Item -LiteralPath $tableCsv -Destination ([System.IO.Path]::Combine($downloadsDir, 'gads_mcc_reference_table.csv')) -Force
+      Copy-Item -LiteralPath $tableCsv -Destination ([System.IO.Path]::Combine($downloadsDir, "gads_mcc_reference_table_$timestamp.csv")) -Force
+      Write-Host "Copied reference table to Downloads (gads_mcc_reference_table.csv + timestamped)."
+    }
+  }
+
+  if ($InspectView) {
+    Write-Host "Inspecting managed view (read-only)..."
+    $inspectArgs = @("--project", $ProjectId)
+    if ($InspectViewExportSample) {
+      $inspectArgs += @("--export-sample")
+    }
+    & $pythonForDbt scripts/inspect_gads_mcc_view.py @inspectArgs
+    if (-not $?) {
+      Write-Warning "inspect_gads_mcc_view.py failed (non-fatal)."
+    }
+  }
+
+  # ---------------------------------------------------------------------------
+  # Final run summary (shorthand of diff + deploy verify)
+  # ---------------------------------------------------------------------------
+  try {
+    $diffCsv = [System.IO.Path]::Combine($artifactsDir, 'csv', 'gads_mcc_reference_diff.csv')
+    if (Test-Path -LiteralPath $diffCsv) {
+      $diffRows = Import-Csv $diffCsv
+      $repins = @($diffRows | Where-Object { $_.change_type -eq 'filter_changed' }).Count
+      $valueChanges = @($diffRows | Where-Object { $_.change_type -eq 'value_changed' }).Count
+
+      if ($valueChanges -eq 0 -and $repins -eq 0) {
+        Write-Host "Summary: no changes detected (no dimension changes; no fixture repins)."
+      } elseif ($valueChanges -eq 0) {
+        Write-Host ("Summary: no dimension changes; fixture repins: {0} case(s)." -f $repins)
+      } elseif ($repins -eq 0) {
+        Write-Host ("Summary: dimension changes: {0} cell(s); no fixture repins." -f $valueChanges)
+      } else {
+        Write-Host ("Summary: dimension changes: {0} cell(s); fixture repins: {1} case(s)." -f $valueChanges, $repins)
+      }
+    } else {
+      Write-Host "Summary: no diff CSV found (skipped fixture refresh or diff)."
+    }
+  } catch {
+    Write-Warning "Summary: failed to compute diff summary (non-fatal)."
   }
 
   # Ensure pytest exists in the same environment we're using for dbt/BQ.

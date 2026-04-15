@@ -81,10 +81,18 @@ def _wrap_as_create_or_replace_view(select_sql: str) -> str:
 def _ensure_only_allowlisted_objects_are_mentioned(sql: str) -> None:
     # Lightweight guard: if a fully-qualified name appears, it must start with an allowlisted prefix.
     # This does not attempt full SQL parsing; it is an additional safety net.
+    # NOTE: Keep the heuristic strict to avoid false positives on things like:
+    # - "e.g." in comments
+    # - ad_group_name examples containing dots/pipes
+    # We only treat tokens that look like <project>.<dataset>.<object>.
+    import re
+
+    fq_re = re.compile(r"^[A-Za-z0-9_-]+\.[A-Za-z0-9_]+\.[A-Za-z0-9_]+$")
+
     tokens: list[str] = []
     for raw in sql.replace("`", " ").replace("\n", " ").split():
-        if "." in raw and raw.count(".") >= 2:
-            cleaned = raw.strip(",);")
+        cleaned = raw.strip(",);")
+        if fq_re.match(cleaned):
             tokens.append(cleaned)
 
     offenders = sorted(

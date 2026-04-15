@@ -33,7 +33,7 @@ DIM_COLS = [
     "Seg_T2",
     "Seg_Camp_Type",
     "Seg_COU",
-    "Seg_SPZ",
+    "Seg_is_SPZ",
     "Seg_List",
     "Seg_Match",
     "SSE_COM",

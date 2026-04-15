@@ -24,7 +24,7 @@ CASES_CSV = ROOT / "tests" / "fixtures" / "gads_mcc_cases.csv"
 COLS = """
   customer_id, campaign_id, ad_group_id,
   campaign_name, ad_group_name,
-  Seg_T1, Seg_T2, Seg_Camp_Type, Seg_COU, Seg_SPZ, Seg_List, Seg_Match,
+  Seg_T1, Seg_T2, Seg_Camp_Type, Seg_COU, Seg_is_SPZ, Seg_List, Seg_Match,
   SSE_COM, SSE_COMGroup, Seg_COM2LType,
   SVI_1, SVI_2
 """.replace("\n", " ")
@@ -34,7 +34,7 @@ COLS = """
 # live in `filter` only — they are source data and should not be asserted as
 # computed dimension outputs.
 DIM_COLS = {
-    "Seg_T1", "Seg_T2", "Seg_Camp_Type", "Seg_COU", "Seg_SPZ",
+    "Seg_T1", "Seg_T2", "Seg_Camp_Type", "Seg_COU", "Seg_is_SPZ",
     "Seg_List", "Seg_Match", "SSE_COM", "SSE_COMGroup", "Seg_COM2LType",
     "SVI_1", "SVI_2",
 }

@@ -1,6 +1,6 @@
 {
   "view_fqn": "reporting-446813.marketing_analytics.gads_mcc",
-  "fixture_version": 25,
+  "fixture_version": 36,
   "description": "Pinned campaign/ad_group rows and expected segmentation outputs for regression checks. Updated automatically by scripts/refresh_gads_mcc_reference_fixture.py --write (e.g. from run_gads_mcc.ps1 after deploy).",
   "cases": [
     {
@@ -8,24 +8,24 @@
       "note": "SHP-EN-GB-MP-SPZ",
       "filter": {
         "campaign_id": 23419451035,
-        "ad_group_id": 191071283756,
+        "ad_group_id": 191071287316,
         "customer_id": 5543760856,
         "campaign_name": "SHP-EN-GB-MP-SPZ",
-        "ad_group_name": "COM-MP-EN-GB-AR7-BM"
+        "ad_group_name": "COM-MP-EN-GB-STR-BM"
       },
       "expected": {
         "SSE_COM": "-",
         "SSE_COMGroup": "-",
         "SVI_1": null,
         "SVI_2": null,
-        "Seg_COM2LType": "---",
+        "Seg_COM2LType": "STR",
         "Seg_COU": "GB",
         "Seg_Camp_Type": "SHP",
-        "Seg_List": "---",
+        "Seg_List": "-",
         "Seg_Match": "BM",
-        "Seg_SPZ": 1,
         "Seg_T1": "NBR",
-        "Seg_T2": "SHP"
+        "Seg_T2": "SHP",
+        "Seg_is_SPZ": "SPZ"
       }
     },
     {
@@ -33,10 +33,10 @@
       "note": "SHP-EN-GB-MP-SPZ-LVA",
       "filter": {
         "campaign_id": 23746787221,
-        "ad_group_id": 194947582309,
+        "ad_group_id": 194947582469,
         "customer_id": 5543760856,
         "campaign_name": "SHP-EN-GB-MP-SPZ-LVA",
-        "ad_group_name": "COM-MP-EN-GB-FRE-BM"
+        "ad_group_name": "COM-MP-EN-GB-SAM-BM"
       },
       "expected": {
         "SSE_COM": "-",
@@ -46,11 +46,11 @@
         "Seg_COM2LType": "---",
         "Seg_COU": "GB",
         "Seg_Camp_Type": "SHP",
-        "Seg_List": "---",
+        "Seg_List": "-",
         "Seg_Match": "BM",
-        "Seg_SPZ": 1,
         "Seg_T1": "NBR",
-        "Seg_T2": "SHP"
+        "Seg_T2": "SHP",
+        "Seg_is_SPZ": "SPZ"
       }
     },
     {
@@ -61,7 +61,7 @@
         "ad_group_id": 189700024486,
         "customer_id": 5543760856,
         "campaign_name": "SPZ-EN-GB-NPO",
-        "ad_group_name": "1L_EM||NBR.NPO"
+        "ad_group_name": "1L_EM||SPZ.NPO"
       },
       "expected": {
         "SSE_COM": "-",
@@ -73,9 +73,9 @@
         "Seg_Camp_Type": "SER",
         "Seg_List": "1L",
         "Seg_Match": "EM",
-        "Seg_SPZ": 1,
         "Seg_T1": "NBR",
-        "Seg_T2": "SPZ"
+        "Seg_T2": "SPZ",
+        "Seg_is_SPZ": "SPZ"
       }
     },
     {
@@ -98,9 +98,9 @@
         "Seg_Camp_Type": "SER",
         "Seg_List": "1L",
         "Seg_Match": "EM",
-        "Seg_SPZ": 1,
         "Seg_T1": "NBR",
-        "Seg_T2": "SPZ"
+        "Seg_T2": "SPZ",
+        "Seg_is_SPZ": "SPZ"
       }
     },
     {
@@ -123,9 +123,9 @@
         "Seg_Camp_Type": "SER",
         "Seg_List": "1L",
         "Seg_Match": "PM",
-        "Seg_SPZ": 1,
         "Seg_T1": "NBR",
-        "Seg_T2": "SPZ"
+        "Seg_T2": "SPZ",
+        "Seg_is_SPZ": "SPZ"
       }
     },
     {
@@ -148,9 +148,9 @@
         "Seg_Camp_Type": "SER",
         "Seg_List": "1L",
         "Seg_Match": "EM",
-        "Seg_SPZ": 0,
         "Seg_T1": "BRA",
-        "Seg_T2": "BRA"
+        "Seg_T2": "BRA",
+        "Seg_is_SPZ": "-"
       }
     },
     {
@@ -171,11 +171,11 @@
         "Seg_COM2LType": "---",
         "Seg_COU": "GB",
         "Seg_Camp_Type": "SHP",
-        "Seg_List": "---",
+        "Seg_List": "-",
         "Seg_Match": "BM",
-        "Seg_SPZ": 0,
         "Seg_T1": "BRA",
-        "Seg_T2": "SHP"
+        "Seg_T2": "SHP",
+        "Seg_is_SPZ": "-"
       }
     },
     {
@@ -196,11 +196,11 @@
         "Seg_COM2LType": "---",
         "Seg_COU": "GB",
         "Seg_Camp_Type": "SHP",
-        "Seg_List": "---",
+        "Seg_List": "-",
         "Seg_Match": "BM",
-        "Seg_SPZ": 0,
         "Seg_T1": "NBR",
-        "Seg_T2": "SHP"
+        "Seg_T2": "SHP",
+        "Seg_is_SPZ": "-"
       }
     },
     {
@@ -208,10 +208,10 @@
       "note": "SHP-EN-GB-M2",
       "filter": {
         "campaign_id": 23615103280,
-        "ad_group_id": 200546854544,
+        "ad_group_id": 200546855944,
         "customer_id": 5543760856,
         "campaign_name": "SHP-EN-GB-M2",
-        "ad_group_name": "COM-MP-EN-GB-ZYN-BM"
+        "ad_group_name": "COM-MP-EN-GB-ZYN-EM"
       },
       "expected": {
         "SSE_COM": "-",
@@ -221,11 +221,11 @@
         "Seg_COM2LType": "---",
         "Seg_COU": "GB",
         "Seg_Camp_Type": "SHP",
-        "Seg_List": "---",
-        "Seg_Match": "BM",
-        "Seg_SPZ": 0,
+        "Seg_List": "-",
+        "Seg_Match": "EM",
         "Seg_T1": "NBR",
-        "Seg_T2": "SHP"
+        "Seg_T2": "SHP",
+        "Seg_is_SPZ": "-"
       }
     },
     {
@@ -248,9 +248,9 @@
         "Seg_Camp_Type": "SER",
         "Seg_List": "1L",
         "Seg_Match": "PM",
-        "Seg_SPZ": 0,
         "Seg_T1": "NBR",
-        "Seg_T2": "NBR"
+        "Seg_T2": "NBR",
+        "Seg_is_SPZ": "-"
       }
     },
     {
@@ -258,10 +258,10 @@
       "note": "MAK-EN-GB-MK1-1L-EM",
       "filter": {
         "campaign_id": 22694073511,
-        "ad_group_id": 182611666273,
+        "ad_group_id": 181059732693,
         "customer_id": 5543760856,
         "campaign_name": "MAK-EN-GB-MK1-1L-EM",
-        "ad_group_name": "1L_EM||MAK.SNL"
+        "ad_group_name": "1L_EM||MAK.SNV"
       },
       "expected": {
         "SSE_COM": "-",
@@ -273,9 +273,9 @@
         "Seg_Camp_Type": "SER",
         "Seg_List": "1L",
         "Seg_Match": "EM",
-        "Seg_SPZ": 0,
         "Seg_T1": "NBR",
-        "Seg_T2": "MAK"
+        "Seg_T2": "MAK",
+        "Seg_is_SPZ": "-"
       }
     },
     {
@@ -283,10 +283,10 @@
       "note": "COM-EN-GB-ZYN-1L",
       "filter": {
         "campaign_id": 20785923036,
-        "ad_group_id": 153141211142,
+        "ad_group_id": 166649229576,
         "customer_id": 5543760856,
         "campaign_name": "COM-EN-GB-ZYN-1L",
-        "ad_group_name": "1L_EM|COM-CL1.ZYN"
+        "ad_group_name": "1L_PM|COM-CL1.ZYN"
       },
       "expected": {
         "SSE_COM": "ZYN",
@@ -297,10 +297,10 @@
         "Seg_COU": "GB",
         "Seg_Camp_Type": "SER",
         "Seg_List": "1L",
-        "Seg_Match": "EM",
-        "Seg_SPZ": 0,
+        "Seg_Match": "PM",
         "Seg_T1": "NBR",
-        "Seg_T2": "COM"
+        "Seg_T2": "COM",
+        "Seg_is_SPZ": "-"
       }
     },
     {
@@ -308,24 +308,24 @@
       "note": "COM-EN-GB-FUM-2L",
       "filter": {
         "campaign_id": 21698128714,
-        "ad_group_id": 193070871293,
+        "ad_group_id": 166868180066,
         "customer_id": 5543760856,
         "campaign_name": "COM-EN-GB-FUM-2L",
-        "ad_group_name": "2L_PM|COM-FUM-ZBF.wami"
+        "ad_group_name": "2L_PM|COM-FUM-STR.4mg"
       },
       "expected": {
         "SSE_COM": "FUM",
         "SSE_COMGroup": "Other",
         "SVI_1": "COM_Other",
         "SVI_2": "COM_Other_2L",
-        "Seg_COM2LType": "ZBF",
+        "Seg_COM2LType": "STR",
         "Seg_COU": "GB",
         "Seg_Camp_Type": "SER",
         "Seg_List": "2L",
         "Seg_Match": "PM",
-        "Seg_SPZ": 0,
         "Seg_T1": "NBR",
-        "Seg_T2": "COM"
+        "Seg_T2": "COM",
+        "Seg_is_SPZ": "-"
       }
     },
     {
@@ -348,9 +348,9 @@
         "Seg_Camp_Type": "SER",
         "Seg_List": "1L",
         "Seg_Match": "EM",
-        "Seg_SPZ": 0,
         "Seg_T1": "NBR",
-        "Seg_T2": "COM"
+        "Seg_T2": "COM",
+        "Seg_is_SPZ": "-"
       }
     },
     {
@@ -371,11 +371,11 @@
         "Seg_COM2LType": "---",
         "Seg_COU": "GB",
         "Seg_Camp_Type": "DGN",
-        "Seg_List": "---",
-        "Seg_Match": "EM",
-        "Seg_SPZ": 0,
+        "Seg_List": "-",
+        "Seg_Match": "-",
         "Seg_T1": "REM",
-        "Seg_T2": "DGN"
+        "Seg_T2": "DGN",
+        "Seg_is_SPZ": "-"
       }
     },
     {
@@ -396,11 +396,11 @@
         "Seg_COM2LType": "---",
         "Seg_COU": "GB",
         "Seg_Camp_Type": "DGN",
-        "Seg_List": "---",
-        "Seg_Match": "---",
-        "Seg_SPZ": 0,
+        "Seg_List": "-",
+        "Seg_Match": "-",
         "Seg_T1": "PRO",
-        "Seg_T2": "DGN"
+        "Seg_T2": "DGN",
+        "Seg_is_SPZ": "-"
       }
     }
   ]
