@@ -154,12 +154,16 @@ WITH
         WHEN REGEXP_CONTAINS(cd.campaign_name, r'DE-DE') THEN 'DE'
         WHEN REGEXP_CONTAINS(cd.campaign_name, r'DE-AT') THEN 'AT'
         WHEN REGEXP_CONTAINS(cd.campaign_name, r'FR-FR') THEN 'FR'
+        WHEN REGEXP_CONTAINS(cd.campaign_name, r'ES-ES') THEN 'ES'
         WHEN REGEXP_CONTAINS(cd.campaign_name, r'EN-GB') THEN 'GB'
         ELSE NULL
       END AS Seg_COU,
 
-      -- Seg-SPZ
-      IF(REGEXP_CONTAINS(cd.campaign_name, r'SPZ'), 1, 0) AS Seg_SPZ,
+      -- Seg-is-SPZ
+      CASE
+        WHEN REGEXP_CONTAINS(cd.campaign_name, r'SPZ') THEN 'SPZ'
+        ELSE '-'
+      END AS Seg_is_SPZ,
 
       -- SSE-COM
       IF(
@@ -172,19 +176,17 @@ WITH
       CASE
         WHEN REGEXP_CONTAINS(ag.ad_group_name, r'1L') THEN '1L'
         WHEN REGEXP_CONTAINS(ag.ad_group_name, r'2L') THEN '2L'
-        WHEN REGEXP_CONTAINS(cd.campaign_name,  r'SHP') THEN '---'
-        ELSE '---'
+        ELSE '-'
       END AS Seg_List,
 
       -- Seg-Match
       CASE
-        WHEN REGEXP_CONTAINS(ag.ad_group_name, r'EM') THEN 'EM'
-        WHEN REGEXP_CONTAINS(ag.ad_group_name, r'PM') THEN 'PM'
-        WHEN REGEXP_CONTAINS(cd.campaign_name,  r'EM') THEN 'EM'
-        WHEN REGEXP_CONTAINS(cd.campaign_name,  r'PM') THEN 'PM'
-        WHEN REGEXP_CONTAINS(ag.ad_group_name, r'BM') THEN 'BM'
-        WHEN REGEXP_CONTAINS(cd.campaign_name,  r'BM') THEN 'BM'
-        ELSE '---'
+        -- SER: pull the match token from the 4th+5th char, e.g. "1L_EM|..." → "EM"
+        -- (Can't reference Seg_Camp_Type alias within same SELECT in BigQuery; use the prefix logic directly.)
+        WHEN SUBSTR(cd.campaign_name, 1, 3) NOT IN ('DGN', 'DIS', 'SHP') THEN SUBSTR(ag.ad_group_name, 4, 2)
+        -- SHP: pull the last 2 chars, e.g. "...-BM" → "BM"
+        WHEN SUBSTR(cd.campaign_name, 1, 3) = 'SHP' THEN SUBSTR(ag.ad_group_name, -2)
+        ELSE '-'
       END AS Seg_Match,
 
       -- SSE-COMGroup
@@ -251,4 +253,8 @@ SELECT
   b.segments_date >= DATE_SUB(CURRENT_DATE(), INTERVAL 90 DAY) AS L90
 
 FROM base AS b
+-- Exclude known-bad campaign naming patterns that would otherwise produce
+-- NULL dimensions and confuse downstream analysis.
+-- See: docs/excluded_campaigns.md
+WHERE NOT REGEXP_CONTAINS(b.campaign_name, r'Sales-Display-1')
 

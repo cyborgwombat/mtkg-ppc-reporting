@@ -1,17 +1,16 @@
 """
-Parse dbt/models/marts/gads_mcc.sql and emit a human-readable dimension
-logic reference.
+Export segmentation logic artifacts from dbt/models/marts/gads_mcc.sql.
 
 Outputs:
-  artifacts/dimension_logic.md   – one section per dimension, rules as table
-  artifacts/dimension_logic.csv  – flat: dimension, priority, condition, value
+  artifacts/segmentation_logic.sql  – raw SQL snippet for segmentation dimensions (recommended)
+  artifacts/dimension_logic.md      – humanized markdown (optional; best-effort)
 
 Run standalone:
   python scripts/export_dimension_logic.py
 """
 from __future__ import annotations
 
-import csv
+import argparse
 import re
 from pathlib import Path
 
@@ -25,7 +24,7 @@ DIMENSIONS = [
     "Seg_T1",
     "Seg_Camp_Type",
     "Seg_COU",
-    "Seg_SPZ",
+    "Seg_is_SPZ",
     "SSE_COM",
     "Seg_List",
     "Seg_Match",
@@ -41,7 +40,7 @@ DIM_LABELS: dict[str, str] = {
     "Seg_T1":        "Seg_T1 — Campaign intent tier",
     "Seg_Camp_Type": "Seg_Camp_Type — Campaign channel type",
     "Seg_COU":       "Seg_COU — Country",
-    "Seg_SPZ":       "Seg_SPZ — SPZ flag (1/0)",
+    "Seg_is_SPZ":    "Seg_is_SPZ — SPZ flag ('SPZ' / '-')",
     "SSE_COM":       "SSE_COM — COM brand code",
     "Seg_List":      "Seg_List — Audience list tier",
     "Seg_Match":     "Seg_Match — Match type",
@@ -151,42 +150,72 @@ def _parse_if(true_expr: str, false_expr: str, cond: str) -> list[Rule]:
 
 
 def extract_all(sql: str) -> dict[str, list[Rule]]:
+    seg_sql = extract_segmentation_sql(sql)
+
+    def _extract_case_for_dim(seg: str, dim_name: str) -> str | None:
+        """Extract the CASE...END block that feeds `AS <dim_name>`."""
+        # Find the last "AS <dim>" occurrence in the segmentation SELECT list.
+        as_re = re.compile(rf"\bAS\s+{re.escape(dim_name)}\b", re.IGNORECASE)
+        as_ms = list(as_re.finditer(seg))
+        if not as_ms:
+            return None
+        as_m = as_ms[-1]
+
+        # Find nearest preceding CASE before the AS anchor.
+        head = seg[: as_m.start()]
+        case_re = re.compile(r"\bCASE\b", re.IGNORECASE)
+        case_ms = list(case_re.finditer(head))
+        if not case_ms:
+            return None
+        start = case_ms[-1].start()
+
+        # Walk forward from that CASE to find its matching END using a CASE/END stack.
+        token_re = re.compile(r"\b(CASE|END)\b", re.IGNORECASE)
+        depth = 0
+        end_pos: int | None = None
+        for tm in token_re.finditer(seg[start:]):
+            tok = tm.group(1).upper()
+            if tok == "CASE":
+                depth += 1
+            else:  # END
+                depth -= 1
+                if depth == 0:
+                    end_pos = start + tm.end()
+                    break
+        if end_pos is None:
+            return None
+        return seg[start:end_pos]
+
     result: dict[str, list[Rule]] = {}
 
     for dim in DIMENSIONS:
+        # 1) Prefer CASE ... END AS dim (exact block via stack)
+        case_block = _extract_case_for_dim(seg_sql, dim)
+        if case_block:
+            result[dim] = _parse_case(case_block)
+            continue
+
         esc = re.escape(dim)
 
-        # 1. CASE ... END AS dim
-        # Find the END AS <dim> anchor first, then walk back to the LAST CASE
-        # before it. This avoids accidentally capturing earlier CASE blocks
-        # (e.g. CASE...ELSE 0...END in base_agg) when the regex spans the
-        # whole file.
-        end_m = re.search(rf"END\s+AS\s+{esc}\b", sql, re.IGNORECASE)
-        if end_m:
-            # Find the last CASE keyword that appears before this END
-            last_case_m = None
-            for cm in re.finditer(r"CASE\b", sql[: end_m.start()], re.IGNORECASE):
-                last_case_m = cm
-            if last_case_m:
-                block = sql[last_case_m.start() : end_m.start()]
-                result[dim] = _parse_case(block)
-                continue
-
-        # 2. IF(cond, true, false) AS dim  (single-line or short multiline)
-        m = re.search(
+        # 2) IF(cond, true, false) AS dim  (single-line or short multiline)
+        if_pat = re.compile(
             rf"IF\s*\(\s*(.+?)\s*,\s*(.+?)\s*,\s*(.+?)\s*\)\s*AS\s+{esc}\b",
-            sql, re.DOTALL | re.IGNORECASE,
+            re.DOTALL | re.IGNORECASE,
         )
-        if m:
+        if_ms = list(if_pat.finditer(seg_sql))
+        if if_ms:
+            m = if_ms[-1]
             result[dim] = _parse_if(m.group(2), m.group(3), m.group(1))
             continue
 
-        # 3. Simple scalar expression AS dim (e.g. SUBSTR)
-        m = re.search(
+        # 3) Simple scalar expression AS dim (e.g. SUBSTR)
+        substr_pat = re.compile(
             rf"(SUBSTR\([^)]+\))\s+AS\s+{esc}\b",
-            sql, re.DOTALL | re.IGNORECASE,
+            re.DOTALL | re.IGNORECASE,
         )
-        if m:
+        substr_ms = list(substr_pat.finditer(seg_sql))
+        if substr_ms:
+            m = substr_ms[-1]
             expr = _ws(m.group(1))
             expr = re.sub(
                 r"SUBSTR\(\w+\.campaign_name,\s*(\d+),\s*(\d+)\)",
@@ -196,7 +225,41 @@ def extract_all(sql: str) -> dict[str, list[Rule]]:
             result[dim] = [(1, "(always)", expr)]
             continue
 
+        # 4) Fallback: any single expression AS dim (keep as-is)
+        fb_pat = re.compile(
+            rf"([A-Z0-9_().,'\s-]+?)\s+AS\s+{esc}\b",
+            re.IGNORECASE,
+        )
+        fb_ms = list(fb_pat.finditer(seg_sql))
+        if fb_ms:
+            m = fb_ms[-1]
+            result[dim] = [(1, "(always)", _ws(m.group(1)))]
+            continue
+
     return result
+
+
+def extract_segmentation_sql(sql: str) -> str:
+    """
+    Return the raw SQL snippet that defines segmentation dimensions.
+
+    This is intentionally "dumb" string slicing (not SQL parsing) and is meant
+    to be a reliable artifact you can Ctrl+F for `AS Seg_Match`, etc.
+    """
+    low = sql.lower()
+    seg_start = low.find("segmentation logic begins")
+    if seg_start == -1:
+        return sql
+
+    seg = sql[seg_start:]
+    low_seg = seg.lower()
+
+    # Trim after the first "from enriched as e" which marks the end of the select-list.
+    end_idx = low_seg.find("from enriched as e")
+    if end_idx != -1:
+        seg = seg[:end_idx]
+
+    return seg.strip() + "\n"
 
 
 # ---------------------------------------------------------------------------
@@ -228,15 +291,6 @@ def write_markdown(rules_map: dict[str, list[Rule]], out: Path) -> None:
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def write_csv(rules_map: dict[str, list[Rule]], out: Path) -> None:
-    with out.open("w", encoding="utf-8", newline="") as f:
-        w = csv.writer(f)
-        w.writerow(["dimension", "priority", "condition", "value"])
-        for dim in DIMENSIONS:
-            for pri, cond, val in rules_map.get(dim, []):
-                w.writerow([dim, pri, cond, val])
-
-
 # ---------------------------------------------------------------------------
 # Entry point
 # ---------------------------------------------------------------------------
@@ -263,17 +317,51 @@ def print_console(rules_map: dict[str, list[Rule]]) -> None:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Export dimension logic reference (markdown).")
+    parser.add_argument(
+        "--write-md",
+        action="store_true",
+        help="Also write artifacts/dimension_logic.md (best-effort; may lag behind SQL changes).",
+    )
+    parser.add_argument(
+        "--debug-out",
+        type=Path,
+        default=None,
+        help="Optional path to write debug info about extracted blocks.",
+    )
+    args = parser.parse_args()
+
     sql = SQL_FILE.read_text(encoding="utf-8")
     rules_map = extract_all(sql)
+    seg_sql = extract_segmentation_sql(sql)
 
     ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
-    md_out = ARTIFACTS_DIR / "dimension_logic.md"
-    csv_out = ARTIFACTS_DIR / "dimension_logic.csv"
+    raw_out = ARTIFACTS_DIR / "segmentation_logic.sql"
 
-    write_markdown(rules_map, md_out)
-    write_csv(rules_map, csv_out)
+    raw_out.write_text(seg_sql, encoding="utf-8")
 
-    print(f"Dimension logic reference updated → {md_out}")
+    print(f"Segmentation SQL snippet written -> {raw_out}")
+
+    if args.write_md:
+        md_out = ARTIFACTS_DIR / "dimension_logic.md"
+        write_markdown(rules_map, md_out)
+        # Avoid Unicode arrows; Windows default console encoding can be cp1252.
+        print(f"Dimension logic reference updated -> {md_out}")
+
+    if args.debug_out:
+        args.debug_out.parent.mkdir(parents=True, exist_ok=True)
+        # Provide just enough context to diagnose parsing mismatches quickly.
+        seg_marker_idx = sql.lower().find("segmentation logic begins")
+        seg_snip = sql[seg_marker_idx : seg_marker_idx + 4000] if seg_marker_idx != -1 else sql[:4000]
+        args.debug_out.write_text(
+            "=== SOURCE SQL FILE ===\n"
+            + str(SQL_FILE)
+            + "\n\n=== SEGMENTATION SNIPPET (first 4000 chars) ===\n"
+            + seg_snip
+            + "\n\n=== GENERATED MARKDOWN (full) ===\n"
+            + ((ARTIFACTS_DIR / "dimension_logic.md").read_text(encoding="utf-8") if args.write_md else "(md not written)\n"),
+            encoding="utf-8",
+        )
 
 
 if __name__ == "__main__":

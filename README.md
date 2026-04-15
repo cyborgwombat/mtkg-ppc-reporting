@@ -102,13 +102,59 @@ This repo manages a single downstream-facing BigQuery view:
 From repo root in PowerShell:
 
 ```powershell
-.\scripts\run_gads_mcc.ps1
+.\scripts\run_gads_mcc.cmd
 ```
 
 If you need a different billing project:
 
 ```powershell
-.\scripts\run_gads_mcc.ps1 -ProjectId reporting-446813
+.\scripts\run_gads_mcc.cmd -ProjectId reporting-446813
+```
+
+### Handy commands (stay in the IDE)
+
+These commands are designed to be copy/paste friendly on Windows PowerShell and avoid opening the BigQuery UI.
+
+- **Full run**: compile → preview gate → apply view → invariants → QA exports → pytest
+
+```powershell
+.\scripts\run_gads_mcc.cmd
+```
+
+- **Skip preview gate** (still applies the view):
+
+```powershell
+.\scripts\run_gads_mcc.cmd -SkipPreview
+```
+
+- **Auto-approve preview changes** (non-interactive):
+
+```powershell
+.\scripts\run_gads_mcc.cmd -AutoApprove
+```
+
+- **Skip post-deploy fixture refresh + pytest** (deploy only):
+
+```powershell
+.\scripts\run_gads_mcc.cmd -SkipReferenceFixture
+```
+
+- **Inspect the managed view from terminal (read-only)**: prints row counts + NULL counts for key dimensions
+
+```powershell
+.\scripts\run_gads_mcc.cmd -InspectView
+```
+
+- **Inspect + export a local 5k-row sample CSV** to `artifacts/csv/gads_mcc_sample.csv` (local file; no BigQuery writes):
+
+```powershell
+.\scripts\run_gads_mcc.cmd -InspectView -InspectViewExportSample
+```
+
+- **Run inspector without deploying** (uses your repo venv):
+
+```powershell
+.\.venv\Scripts\python.exe .\scripts\inspect_gads_mcc_view.py
 ```
 
 ### Project bootstrap helper (setup.sh)
